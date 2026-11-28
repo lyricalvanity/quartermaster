@@ -2,11 +2,18 @@
    it are white capitals in outlined boxes. A column of machine code scrolls up the left edge on wide windows
    (written for this file, in the manner of the listing in the film, not copied from it). The resident model
    is the acquired target, in corner brackets. Each unit has a scanner sweeping back and forth; a server that
-   is down reads TERMINATED. Because the ground is red, failure is a white block that blinks. */
-@keyframes tm-scan { from { background-position: 0 50%, 0 0; } to { background-position: 100% 50%, 0 0; } }
+   is down reads TERMINATED. Because the ground is red, failure is a white block that blinks.
+   Whatever moves here changes only its opacity or its place, so the browser's compositor does all of it and the
+   page draws nothing again: the scanner is a bar slid along its track, the eye's pulse is two rings of red
+   faded in and out over its steady glow, and the code is one tall column slid up by exactly one block. */
+@keyframes tm-scan { from { transform: translateX(0); } to { transform: translateX(284.615%); } }      /* the bar is 26 parts in 100 of its track: 74 / 26 of itself takes it to the far end */
 @keyframes tm-code { to { transform: translateY(-12.5%); } }
 @keyframes tm-blink { 50% { opacity: .2; } }
-@keyframes tm-eye { 50% { box-shadow: 0 0 22px 4px #ff2020; } }
+/* the eye's two rings, by twentieths of the cycle with straight runs between: the middle ring comes in over the first
+   half of the swell and gives way to the widest over the second; then the same back */
+@keyframes tm-eye-mid { 0%, 100% { opacity: 0; } 5%, 95% { opacity: .042; } 10%, 90% { opacity: .174; } 15%, 85% { opacity: .395; } 20%, 80% { opacity: .685; } 25%, 75% { opacity: 1; }
+  30%, 70% { opacity: .891; } 35%, 65% { opacity: .626; } 40%, 60% { opacity: .318; } 45%, 55% { opacity: .084; } 50% { opacity: 0; } }
+@keyframes tm-eye { 0%, 25%, 75%, 100% { opacity: 0; } 30%, 70% { opacity: .244; } 35%, 65% { opacity: .53; } 40%, 60% { opacity: .781; } 45%, 55% { opacity: .945; } 50% { opacity: 1; } }
 
 :root[data-theme="t800"] {
   --w: #FFFFFF; --p: #FFC8C8; --d: #D07070; --r: #E01010;
@@ -29,9 +36,24 @@
 
   /* ---- header ---- */
   header { background: rgba(20,0,0,.72); border-bottom: 1px solid var(--line2); }
+  /* the eye. Its glow swelled from 0 0 12px 1px to 0 0 22px 4px and back, and a shadow that changes is drawn again by
+     the page on every frame. The steady glow is still the eye's own shadow, and now it never changes. The swell is
+     two rings of the same red laid over it, which only fade in and out: ::after is what the widest shadow had more
+     than the resting one, ::before the same for the shadow half-way there (both measured from pictures of the old
+     page, ring by ring outward from the eye's edge). Faded as tm-eye-mid and tm-eye say, the three together keep
+     within a few parts in 255 of the old shadow at every moment of the pulse. Each ring is an 84px box centred on
+     the eye (three times its width, so both fall on the same pixels), and takes no clicks. */
   .mark { flex: none; border: 2px solid #5a0000; border-radius: 50%; background: radial-gradient(circle, #fff 0 9%, #ff6a6a 10% 24%, #e00000 25% 55%, #400000 56%);
-    box-shadow: 0 0 12px 1px #ff2020; animation: tm-eye 2.6s ease-in-out infinite; }
-  .mark::after { display: none; }
+    box-shadow: 0 0 12px 1px #ff2020; }
+  .mark::before, .mark::after { content: ""; position: absolute; inset: 50%; margin: -42px; border-radius: 0; opacity: 0; pointer-events: none; }
+  .mark::before { animation: tm-eye-mid 2.6s linear infinite;
+    background: radial-gradient(circle, rgba(255,32,32,0) 13.5px, rgba(255,32,32,.009) 14px, rgba(255,32,32,.045) 14.5px, rgba(255,32,32,.068) 15px, rgba(255,32,32,.096) 16px,
+      rgba(255,32,32,.123) 17.5px, rgba(255,32,32,.132) 18.5px, rgba(255,32,32,.135) 20px, rgba(255,32,32,.125) 22px, rgba(255,32,32,.058) 28px, rgba(255,32,32,.039) 29.5px,
+      rgba(255,32,32,.009) 33.5px, rgba(255,32,32,0) 35.5px); }
+  .mark::after { animation: tm-eye 2.6s linear infinite;
+    background: radial-gradient(circle, rgba(255,32,32,0) 13.5px, rgba(255,32,32,.01) 14px, rgba(255,32,32,.054) 14.5px, rgba(255,32,32,.085) 15px, rgba(255,32,32,.111) 15.5px,
+      rgba(255,32,32,.163) 17px, rgba(255,32,32,.192) 18.5px, rgba(255,32,32,.201) 19.5px, rgba(255,32,32,.203) 20.5px, rgba(255,32,32,.199) 22px, rgba(255,32,32,.186) 23.5px,
+      rgba(255,32,32,.124) 28px, rgba(255,32,32,.091) 30px, rgba(255,32,32,.049) 33.5px, rgba(255,32,32,.015) 38.5px, rgba(255,32,32,0) 42px); }
   .title { font-weight: 700; font-size: 17px; letter-spacing: 3px; color: #fff; white-space: nowrap; }
   .sub { color: var(--fg2); }
   .sub::before { content: "MODEL 101  \00B7  "; color: var(--fg3); }
@@ -94,20 +116,26 @@
   .pill.parked { background: #000; border-color: #fff; color: #fff; }
   .will { color: var(--r); background: #fff; font-weight: 700; padding: 2px 7px; }
 
-  /* the scanner */
+  /* the scanner: a bar going from one end of its track to the other and back. Every part of it sits on something the
+     page never replaces (the page makes a new .v-win, which this theme does not show, whenever a unit's state or
+     speed changes), so the sweep runs straight through such a change, as it always did. The word is the row's
+     ::before; the track is .v-k, whose own word is not shown (the 3px beside SCAN is the room that unseen word took);
+     the bar is the track's ::before, 26 parts in 100 of the track wide, and only its place changes, so the
+     compositor moves it. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
-  .v-k::before { content: "SCAN"; font: 10.5px var(--mono); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 8px; border: 1px solid var(--line);
-    background: linear-gradient(90deg, transparent, #fff 35%, #fff 65%, transparent) 0 50% / 26% 100% no-repeat, rgba(0,0,0,.4);
+  .vitals::before { content: "SCAN"; order: 0; margin-right: 3px; font: 10.5px var(--mono); letter-spacing: 2px; color: var(--fg3); }
+  .v-k { order: 1; flex: 1; position: relative; box-sizing: content-box; height: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.4); overflow: hidden; font-size: 0; }
+  .v-k::before { content: ""; position: absolute; left: 0; top: 0; width: 26%; height: 100%;
+    background: linear-gradient(90deg, transparent, #fff 35%, #fff 65%, transparent);
     animation: tm-scan 2.6s ease-in-out infinite alternate; }
   .v-s { order: 2; min-width: 82px; text-align: right; font: 10.5px var(--mono); letter-spacing: 1.5px; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="alive"] .v-s { color: #fff; }
-  .vitals[data-mode="active"]::before { animation-duration: .5s; }
+  .vitals[data-mode="active"] .v-k::before { animation-duration: .5s; }
   .vitals[data-mode="active"] .v-s { color: #fff; font-weight: 700; }
-  .vitals[data-mode="standby"]::before { animation: none; opacity: .45; }
-  .vitals[data-mode="flat"]::before { animation: none; background: rgba(0,0,0,.4); }
+  .vitals[data-mode="standby"] .v-k { opacity: .45; }
+  .vitals[data-mode="standby"] .v-k::before { animation: none; }
+  .vitals[data-mode="flat"] .v-k::before { display: none; }
   .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="flat"] .v-s::after { content: "TERMINATED"; font-size: 10.5px; color: #fff; }
 
@@ -180,6 +208,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="t800"] .mark, :root[data-theme="t800"] .vitals::before, :root[data-theme="t800"] .pill.busy,
+  :root[data-theme="t800"] .mark::before, :root[data-theme="t800"] .mark::after, :root[data-theme="t800"] .v-k::before, :root[data-theme="t800"] .pill.busy,
   :root[data-theme="t800"] body::before, :root[data-theme="t800"] .warn { animation: none; }
 }

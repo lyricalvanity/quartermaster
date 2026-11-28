@@ -109,8 +109,13 @@
     const dur = secs || (mode === "standby" ? 6 : 3);
     w.children[1].innerHTML = `<path class="v-base" d="${d}"/>` +
       (mode === "flat" ? "" : `<path class="v-sweep" pathLength="300" d="${d}" style="animation-duration:${dur}s"/>`);
-    w.children[2].innerHTML = mode === "flat" ? "" : `<svg viewBox="0 0 300 28" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+    // The window is made anew with its trace, never refilled: a theme may be moving the window and the trace inside
+    // it against each other, and a trace put into a window that is already moving starts from the beginning while
+    // the window carries on, so the lit stretch would stand beside the part of the trace it belongs to.
+    const win = el("i", "v-win");
+    if (mode !== "flat") win.innerHTML = `<svg viewBox="0 0 300 28" preserveAspectRatio="none"><path d="${d}"/></svg>`;
     w.style.setProperty("--sweep", dur + "s");
+    w.replaceChild(win, w.children[2]);
   }
   function serverVitals(w, s, i) {
     const live = i.live && i.live.state && i.live.state !== "idle" ? i.live : null;

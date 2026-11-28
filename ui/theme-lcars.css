@@ -1,8 +1,15 @@
 /* LCARS, after Michael Okuda's panels for Star Trek: The Next Generation. Black ground, flat colour,
    no outlines: two elbow frames (one round the header, one round the cards) joined by a numbered rail,
    pill buttons with black lettering, condensed capitals throughout. Bahnschrift at 75% width stands in
-   for the show's compressed Swiss; it ships with Windows. Red is kept for alerts. */
-@keyframes lc-scan { from { background-position: -80px 0, 0 0; } to { background-position: calc(100% + 80px) 0, 0 0; } }
+   for the show's compressed Swiss; it ships with Windows. Red is kept for alerts.
+   The page is the control panel, and behind it is the room the panel stands in: #scene at the foot of this file, a
+   drawing made for this theme (not a still, and no ship of the show's): a starship's observation lounge, dark, with
+   five tall leaning windows, a planet's limb at dawn, a moon, stars drifting behind the mullions and a vessel
+   going by. The panel is black glass in front of it. The header and the two frames stay black; the units and the
+   side column are glass dark enough (--glass) that flat colour on them still reads as flat colour on black, and
+   the room is seen plainly only in the open ground between them. Whatever moves here changes only its opacity
+   or its place, so the browser's compositor does all of it. */
+@keyframes lc-run { from { transform: translateX(-80px); } to { transform: translateX(100%); } }
 @keyframes lc-blink { 50% { opacity: .35; } }
 
 :root[data-theme="lcars"] {
@@ -15,6 +22,8 @@
   --lc: "Bahnschrift", "Agency FB", "Arial Narrow", sans-serif;
   --sans: "Bahnschrift", "Agency FB", "Arial Narrow", sans-serif;
   --hh: 98px; --rail: 160px;
+  --glass: rgba(0,0,0,.82);                                  /* a unit or the side column over the room */
+  --edge: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000;          /* for words that stand on the room itself */
   scrollbar-color: var(--line2) #000;
 
   body { font-stretch: 75%; font-size: 14.5px; letter-spacing: .3px; }
@@ -31,7 +40,7 @@
   #g-ram .g-label { color: var(--peri); }
   .gauge .g-val { font: 700 17px var(--lc); font-stretch: 75%; color: var(--peach); letter-spacing: .5px; }
   .bar { height: 10px; border: 0; border-radius: 999px; background: #241c30; }
-  .fill { background: var(--orange); border-radius: 999px; }
+  .fill { background: var(--orange); border-radius: 999px; transition: none; }      /* a meter steps to its reading: a width that slides is laid out again at every frame */
   .fill.ram { background: var(--peri); }
   .mark-line { background: #fff; width: 2px; }
   .g-foot { font: 600 13px var(--lc); font-stretch: 75%; text-transform: uppercase; color: var(--lilac); }
@@ -51,7 +60,8 @@
 
   /* ---- sections: a capped bar with the name set into it ---- */
   h2 { display: flex; align-items: center; gap: 7px; margin: 16px 0 10px; font: 700 18px/1 var(--lc); font-stretch: 75%;
-    letter-spacing: 2px; color: var(--hc, var(--tan)); }
+    letter-spacing: 2px; color: var(--hc, var(--tan)); text-shadow: var(--edge); }      /* it stands on the room itself */
+  .band-tools { color: var(--fg2); text-shadow: var(--edge); }                          /* and so does a band's small print */
   h2::before { content: ""; flex: none; width: 30px; height: 16px; background: var(--hc, var(--tan)); border-radius: 8px 0 0 8px; }
   h2::after { content: ""; flex: 1; height: 16px; background: var(--hc, var(--tan)); border-radius: 0 8px 8px 0; }
   .group[data-slot="e1"] { --hc: var(--e1); }
@@ -60,13 +70,19 @@
   .group[data-group="legacy"] { --hc: var(--e0); }
   .group[data-group="services"] { --hc: var(--sky); }
 
-  /* ---- cards: a bracket in the group's colour; the resident one is wider ---- */
-  .card { background: #000; border: 0; border-left: 16px solid var(--accent); border-radius: 22px 0 0 22px; box-shadow: none;
-    padding: 12px 4px 12px 14px; transition: border-left-width .3s; }
-  .card::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 4px; border-radius: 0 2px 2px 0; transition: height .3s; }
+  /* ---- cards: a bracket in the group's colour; the resident one is wider. The bracket widens at once (a border
+     that eased was laid out again at every frame); the bar along the top is always its full 9px and is squeezed
+     to 4 by a transform, which is what eases ---- */
+  .card { background: var(--glass); border: 0; border-left: 16px solid var(--accent); border-radius: 22px 0 0 22px; box-shadow: none;
+    padding: 12px 4px 12px 14px; transition: none; }
+  .card::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 9px; border-radius: 0 2px 2px 0;
+    transform-origin: 0 0; transform: scaleY(.4444); transition: transform .3s; }
   .card.service { --accent: var(--sky); }
   .card.resident { border-left-width: 36px; box-shadow: none; }
-  .card.resident::before { height: 9px; }
+  .card.resident::before { transform: none; }
+  /* a unit whose server is down stands in shadow, bracket and all; faded, it let the room through its words */
+  .card.down { opacity: 1; }
+  .card.down::after { content: ""; position: absolute; inset: 0 0 0 -16px; border-radius: 22px 0 0 22px; pointer-events: none; background: rgba(0,0,0,.22); }
   .card.will-unload { --accent: var(--rust); }
   .c-name { font: 700 22px/1.05 var(--lc); font-stretch: 75%; text-transform: uppercase; letter-spacing: .5px; color: var(--accent); }
   .card.resident .c-name { color: #fff; }
@@ -89,20 +105,24 @@
   .will { font: 700 12px var(--lc); font-stretch: 75%; text-transform: uppercase; color: var(--bad); }
   .oll-models { font-family: var(--lc); font-size: 13.5px; text-transform: uppercase; }
 
-  /* vitals: a segmented strip. Dark red = down, dim = standby, lit = loaded, a light runs along it while it works. */
+  /* vitals: a segmented strip. Dark red = down, dim = standby, lit = loaded, a light runs along it while it works.
+     The strip is .v-win (the page's spare window; its trace is not shown): one bar of the unit's colour, cut into
+     segments by black gaps laid over it (::after). The light is a patch at the left end of ::before, which is as
+     long as the strip and is slid along it by a transform, under the gaps and clipped by the strip; nothing is
+     drawn again while it runs. (It was a background whose position was animated, which the page redrew at every
+     frame.) */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 8px;
-    background: linear-gradient(90deg, transparent, #fff 50%, transparent) -80px 0 / 80px 100% no-repeat, var(--accent);
-    -webkit-mask: repeating-linear-gradient(90deg, #000 0 16px, transparent 16px 20px);
-            mask: repeating-linear-gradient(90deg, #000 0 16px, transparent 16px 20px); }
+  .v-win { display: block; order: 1; flex: 1; position: relative; height: 8px; overflow: hidden; background: var(--accent); }
+  .v-win::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 16px, #000 16px 20px); }
   .v-k { order: 0; } .v-s { order: 2; min-width: 58px; text-align: right; }
   .v-k, .v-s { font: 700 12px var(--lc); font-stretch: 75%; letter-spacing: 1px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
-  .vitals[data-mode="flat"]::before { background: #4a1c1c; }
+  .vitals[data-mode="flat"] .v-win { background: #4a1c1c; }
   .vitals[data-mode="flat"] .v-s { color: var(--bad); }
-  .vitals[data-mode="standby"]::before { background: var(--dim); }
+  .vitals[data-mode="standby"] .v-win { background: var(--dim); }
   .vitals[data-mode="alive"] .v-s { color: var(--peach); }
-  .vitals[data-mode="active"]::before { animation: lc-scan 1.1s linear infinite; }
+  .vitals[data-mode="active"] .v-win::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, #fff 50%, transparent) 0 0 / 80px 100% no-repeat; animation: lc-run 1.1s linear infinite; }
   .vitals[data-mode="active"] .v-s { color: #fff; }
 
   /* ---- controls: pills, black lettering set to the right ---- */
@@ -120,17 +140,20 @@
     font: 700 13px var(--lc); font-stretch: 75%; text-transform: uppercase; letter-spacing: .5px; padding: 3px 10px 2px; }
   select option { background: #000; }
   #log-filter { text-transform: none; }
-  .preset { background: #000; border: 0; border-left: 12px solid var(--tan); border-radius: 16px 0 0 16px; padding: 8px 14px; }
+  .preset { background: var(--glass); border: 0; border-left: 12px solid var(--tan); border-radius: 16px 0 0 16px; padding: 8px 14px; }
   .preset:hover { border-left-color: #fff; }
   .preset .n { font: 700 17px var(--lc); font-stretch: 75%; text-transform: uppercase; letter-spacing: .5px; color: var(--tan); }
   .preset .d { font-size: 13.5px; text-transform: uppercase; color: var(--fg2); }
 
-  /* ---- side panels ---- */
-  .panel { background: #000; border: 0; border-top: 12px solid var(--pc, var(--peri)); border-radius: 0 20px 0 0; padding: 8px 2px 8px 0; }
+  /* ---- side panels: the column is one sheet of glass and the panels lie on it, so the room is not seen in
+     slits between them. It is darker than a unit's glass: its print is small, and on most screens the room's
+     own wall panel, which is flat colour too, stands behind it ---- */
+  #side { background: rgba(0,0,0,.9); }
+  .panel { background: none; border: 0; border-top: 12px solid var(--pc, var(--peri)); border-radius: 0 20px 0 0; padding: 8px 2px 8px 0; }
   #plan-panel { --pc: var(--tan); } #telemetry { --pc: var(--orange); } #gpu-panel { --pc: var(--lilac); } #history-panel { --pc: var(--peri); }
   .p-head { font: 700 16px var(--lc); font-stretch: 75%; letter-spacing: 2px; color: var(--pc, var(--peri)); }
   .p-head .p-status { font: 600 13.5px var(--lc); font-stretch: 75%; text-transform: uppercase; color: var(--peach); }
-  .kpi { background: #000; border-left: 6px solid var(--lilac); border-radius: 8px 0 0 8px; padding: 2px 8px 4px; }
+  .kpi { background: none; border-left: 6px solid var(--lilac); border-radius: 8px 0 0 8px; padding: 2px 8px 4px; }
   .kpi .k { font: 700 12px var(--lc); font-stretch: 75%; letter-spacing: 1px; color: var(--lilac); }
   .kpi .v { font: 700 27px/1.05 var(--lc); font-stretch: 75%; color: var(--peach); }
   .kpi .v.small { font-size: 17px; text-transform: uppercase; }
@@ -166,7 +189,7 @@
   /* ---- the frame: only where there is room for it ---- */
   @media (min-width: 1101px) {
     header { position: relative; isolation: isolate; height: var(--hh); grid-template-columns: var(--rail) 1fr 1fr 1.4fr auto;
-      padding: 6px 18px 26px 0; }
+      padding: 6px 18px 26px 0; box-shadow: 0 6px 0 #000; }      /* the gap between the two frames is black, not room */
     /* upper frame: the rail comes down the left and turns along the bottom */
     header::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: var(--rail);
       background: var(--lilac); border-radius: 30px 0 0 58px; }
@@ -180,8 +203,12 @@
     .brand > div { max-width: 100%; }
     .title { font-size: 18px; letter-spacing: .4px; }
 
-    /* lower frame: a bar along the top that turns down into the rail */
-    main { position: relative; margin-top: 6px; padding: 34px 18px 14px calc(var(--rail) + 18px); }
+    /* lower frame: a bar along the top that turns down into the rail. The frame lies on black: the room is shaded
+       out beside the rail and under the bar, and comes up out of that shade a little way in. (Both shades begin
+       at the rail's edge, not before it: the rail is drawn under this element and would be shaded too.) */
+    main { position: relative; margin-top: 6px; padding: 34px 18px 14px calc(var(--rail) + 18px);
+      background: linear-gradient(90deg, #000 8px, transparent 46px) var(--rail) 0 / calc(100% - var(--rail)) 100% no-repeat,
+        linear-gradient(#000 40px, rgba(0,0,0,.5) 110px, transparent 200px) var(--rail) 0 / calc(100% - var(--rail)) 100% no-repeat; }
     main::before { content: "LCARS 40274"; position: absolute; left: 0; top: 0; width: var(--rail); height: 112px; box-sizing: border-box;
       display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 12px 6px;
       background: var(--orange); border-radius: 58px 0 0 0; color: #000; font: 700 14px var(--lc); font-stretch: 75%; letter-spacing: 1px; }
@@ -203,7 +230,53 @@
   }
 }
 
+/* nothing moves: a working unit's strip is lit with no light running along it (as it was before), and what the
+   base style would pulse holds still too. The scene's own block, below, stops its pieces and takes away the ones
+   that travel; the stars are the first of those and are kept, standing still, since the windows are empty
+   without them (the first piece in the scene's build is the strip of stars). */
 @media (prefers-reduced-motion: reduce) {
+  :root[data-theme="lcars"] .pill,
   :root[data-theme="lcars"] .pill.busy,
-  :root[data-theme="lcars"] .vitals[data-mode="active"]::before { animation: none; }
+  :root[data-theme="lcars"] .stepper li.running .dot { animation: none; }
+  :root[data-theme="lcars"] .vitals[data-mode="active"] .v-win::before { display: none; }
+  :root[data-theme="lcars"] .card::before { transition: none; }
+  :root[data-theme="lcars"] #scene i:nth-child(1) { display: block !important; }
 }
+
+/* ==== scene (lcars): begin. The backdrop: one picture and 12 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-lcars-1 { 0% { translate: 0 0 } 100% { translate: -100vh 0 } }
+@keyframes scene-lcars-2 { 0% { translate: 0 0 } 75%, 100% { translate: 156vh 1.2vh } }
+@keyframes scene-lcars-3 { 0%, 9%, 47%, 52% { opacity: 1 } 10%, 46%, 53%, 100% { opacity: 0 } }
+@keyframes scene-lcars-4 { 0%, 30% { translate: 0 0 } 68%, 100% { translate: -156vh 3vh } }
+@keyframes scene-lcars-5 { 0%, 100% { opacity: 0.16 } 50% { opacity: 0.62 } }
+@keyframes scene-lcars-6 { 0%, 38%, 61.5%, 100% { opacity: 1 } 38.5%, 61% { opacity: 0 } }
+@keyframes scene-lcars-7 { 0%, 22%, 70.5%, 100% { opacity: 0 } 22.5%, 70% { opacity: 1 } }
+@keyframes scene-lcars-8 { 0%, 44%, 72.5%, 100% { opacity: 1 } 44.5%, 72% { opacity: 0 } }
+@keyframes scene-lcars-9 { 0%, 35%, 83.5%, 100% { opacity: 0 } 35.5%, 83% { opacity: 1 } }
+:root[data-theme="lcars"] { background: rgb(0, 0, 0); }
+:root[data-theme="lcars"] body { background: transparent; }
+:root[data-theme="lcars"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/lcars/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="lcars"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="lcars"] #scene i:nth-child(1) { left: calc(50vw - 69.5vh); top: 16.6vh; width: 239vh; height: 47.4vh; background-image: url("img/lcars/stars.webp"); animation: scene-lcars-1 720s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(2) { left: calc(50vw - 85vh); top: 33vh; width: 15vh; height: 4vh; background-image: url("img/lcars/vessel.webp"); animation: scene-lcars-2 420s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(3) { left: calc(50vw - 85vh); top: 33vh; width: 15vh; height: 4vh; background-image: url("img/lcars/vlights.webp"); opacity: 1; animation: scene-lcars-3 2.6s linear infinite, scene-lcars-2 420s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(4) { left: calc(50vw + 73.8vh); top: 21.9vh; width: 4.4vh; height: 1.8vh; background-image: url("img/lcars/pod.webp"); animation: scene-lcars-4 233s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(5) { left: calc(50vw - 87vh); top: 16vh; width: 174vh; height: 48.5vh; background-image: url("img/lcars/front.webp"); }
+:root[data-theme="lcars"] #scene i:nth-child(6) { left: calc(50vw - 246.5vh); top: 16vh; width: 160vh; height: 48.5vh; background-image: url("img/lcars/shade.webp"); }
+:root[data-theme="lcars"] #scene i:nth-child(7) { left: calc(50vw + 86.5vh); top: 16vh; width: 160vh; height: 48.5vh; background-image: url("img/lcars/shade.webp"); }
+:root[data-theme="lcars"] #scene i:nth-child(8) { left: calc(50vw + 6vh); top: 22.55vh; width: 42vh; height: 42vh; background-image: url("img/lcars/sunglow.webp"); opacity: 0.16; animation: scene-lcars-5 53s ease-in-out infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(9) { left: calc(50vw + 70.5vh); top: 22.8vh; width: 16.5vh; height: 37vh; background-image: url("img/lcars/dispRA.webp"); opacity: 1; animation: scene-lcars-6 41s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(10) { left: calc(50vw + 70.5vh); top: 22.8vh; width: 16.5vh; height: 37vh; background-image: url("img/lcars/dispRB.webp"); opacity: 0; animation: scene-lcars-7 67s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(11) { left: calc(50vw - 51vh); top: 71.6vh; width: 102vh; height: 4.2vh; background-image: url("img/lcars/stripA.webp"); opacity: 1; animation: scene-lcars-8 29s linear infinite; }
+:root[data-theme="lcars"] #scene i:nth-child(12) { left: calc(50vw - 51vh); top: 71.6vh; width: 102vh; height: 4.2vh; background-image: url("img/lcars/stripB.webp"); opacity: 0; animation: scene-lcars-9 43s linear infinite; }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="lcars"] #scene { background-image: url("img/lcars/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="lcars"] #scene i { animation: none !important; }
+  :root[data-theme="lcars"] #scene i:nth-child(1), :root[data-theme="lcars"] #scene i:nth-child(2), :root[data-theme="lcars"] #scene i:nth-child(3), :root[data-theme="lcars"] #scene i:nth-child(4) { display: none; }
+}
+/* ==== scene (lcars): end ==== */

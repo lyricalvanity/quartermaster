@@ -1,16 +1,20 @@
 /* The Grid, after TRON (1982) and TRON: Legacy (2010). Black, with everything drawn in light: cyan for programs
-   on your side, orange for what is hostile or gone. The floor of the Grid runs toward you along the bottom of
-   the window (body::before, tilted with a 3-D transform; the body is transparent so it can sit behind the
-   page). Each unit has a light cycle laying its ribbon across the card; a server that is down is DEREZZED.
-   The logo is an identity disc. The MCP signs off the way it does. */
-@keyframes tr-floor { to { background-position: 0 60px, 0 0; } }
-@keyframes tr-cycle { from { background-position: -45% 50%, 0 50%; } to { background-position: 145% 50%, 0 50%; } }
+   on your side, orange for what is hostile or gone. Behind the page is the Grid itself (#scene, at the foot of
+   this file: a drawing made for this theme, not a still): a glass floor ruled in light running to a city of
+   slab towers, a column of light going up from its middle into a storm, craft of the other side hanging over
+   it, and light cycles crossing the floor with their walls behind them. That floor is the only floor: the one
+   this theme used to tilt along the bottom of the window is gone. Each unit has a light cycle laying its ribbon
+   across the card; a server that is down is DEREZZED. The logo is an identity disc. The MCP signs off the way
+   it does.
+   Everything that moves does so by transform or opacity alone, so the compositor runs it and the page draws
+   nothing: the card's cycle is a ribbon (.v-win::after) slid along its track, which clips it. */
+@keyframes tr-cycle { from { transform: translateX(-100%); } to { transform: translateX(294.2%); } }      /* the ribbon is 34% of its track: from just off one end to just off the other */
 @keyframes tr-spin { to { transform: rotate(360deg); } }
 @keyframes tr-blink { 50% { opacity: .3; } }
 
 :root[data-theme="tron"] {
   --c: #6FE8FF; --c2: #18B4DC; --c3: #0d6c88; --w: #F2FDFF; --o: #FF7A1A; --o2: #a8480a;
-  --bg: #000408; --bg2: rgba(0,10,16,.84); --bg3: #021820; --line: #0d4a5e; --line2: #18B4DC;
+  --bg: #000408; --bg2: rgba(0,8,13,.92); --bg3: #021820; --line: #0d4a5e; --line2: #18B4DC;
   --fg: #D8F8FF; --fg2: #7fcbe0; --fg3: #4a8fa4;
   --e1: #6FE8FF; --e2: #6FE8FF; --e3: #6FE8FF; --e0: #4a8fa4;
   --ok: #6FE8FF; --warn: #FFC24A; --bad: #FF7A1A; --busy: #F2FDFF; --idle: #7fcbe0;
@@ -19,11 +23,7 @@
   --grid: "Michroma", Verdana, sans-serif;
   scrollbar-color: var(--line2) var(--bg);
 
-  body { background: transparent; font-size: 13px; }
-  body::before { content: ""; position: fixed; left: -40%; right: -40%; bottom: -6vh; height: 52vh; z-index: -1; pointer-events: none;
-    background: linear-gradient(var(--c2) 0 2px, transparent 2px) 0 0 / 100% 60px, linear-gradient(90deg, var(--c2) 0 2px, transparent 2px) 0 0 / 60px 100%;
-    transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%; opacity: .38; animation: tr-floor 1.6s linear infinite;
-    -webkit-mask: linear-gradient(transparent, #000 55%); mask: linear-gradient(transparent, #000 55%); }
+  body { font-size: 13px; }
   ::selection { background: var(--c); color: #000; }
 
   /* ---- header ---- */
@@ -55,9 +55,14 @@
   .hdr-actions .btn { white-space: nowrap; }
 
   /* ---- sections ---- */
-  h2 { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; font: 400 9.5px var(--grid); letter-spacing: 3px; color: var(--c); text-shadow: 0 0 8px var(--c); }
+  /* headings and a band's small print stand on the Grid itself, lines and lights and all: a dark edge keeps them read */
+  h2 { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; font: 400 9.5px var(--grid); letter-spacing: 3px; color: var(--c);
+    text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000, 0 0 8px var(--c); }
   h2::before { content: ""; width: 11px; height: 11px; border: 2px solid var(--c); border-radius: 50%; box-shadow: 0 0 8px var(--c); }
   h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--c), transparent); box-shadow: 0 0 6px var(--c); }
+  .band-head { align-items: center; }
+  .band-head h2 { flex: 1; }
+  .band-tools { color: var(--fg2); text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000; }
 
   /* ---- programs ---- */
   .card, .panel, .preset { background: var(--bg2); border: 1.5px solid var(--c2); border-radius: 12px 3px 12px 3px;
@@ -86,21 +91,28 @@
   .pill.parked { background: var(--o); border-color: var(--o); color: #000; }
   .will { font: 400 7.5px var(--grid); letter-spacing: 1.5px; text-transform: uppercase; color: #000; background: var(--o); border-radius: 3px; padding: 4px 8px; }
 
-  /* the light cycle and its ribbon */
+  /* the light cycle and its ribbon. The track is .v-win (the page puts a copy of its trace in there, which this
+     theme does not show); the line down its middle is its ::before; the ribbon is its ::after, a third as long as
+     the track, slid from one end to the other by transform and cut off by the track's own edges. Its glow is
+     drawn into it, so nothing is filtered while it moves. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
   .v-k { order: 0; font-size: 0; }
   .v-k::before { content: "CYCLE"; font: 400 7.5px var(--grid); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 12px; filter: drop-shadow(0 0 4px var(--c));
-    background: linear-gradient(90deg, transparent, var(--c) 80%, var(--w) 96%, transparent) -45% 50% / 34% 3px no-repeat,
-                linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+  .v-win { display: block; position: relative; order: 1; flex: 1; height: 12px; overflow: hidden; }
+  .v-win::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; background: var(--line); }
+  .v-win::after { content: ""; position: absolute; left: 0; top: 0; width: 34%; height: 100%;
+    background: linear-gradient(90deg, transparent, var(--c) 80%, var(--w) 96%, transparent) 0 50% / 100% 3px no-repeat,
+                radial-gradient(ellipse 34% 50% at 88% 50%, rgba(111,232,255,.75), transparent) 0 0 / 100% 100% no-repeat,
+                linear-gradient(90deg, transparent, rgba(111,232,255,.3) 70%, rgba(111,232,255,.42) 94%, transparent) 0 50% / 100% 9px no-repeat;
     animation: tr-cycle 3.4s linear infinite; }
   .v-s { order: 2; min-width: 70px; text-align: right; font: 400 7.5px var(--grid); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="alive"] .v-s { color: var(--c); }
-  .vitals[data-mode="active"]::before { animation-duration: .7s; }
+  .vitals[data-mode="active"] .v-win::after { animation-duration: .7s; }
   .vitals[data-mode="active"] .v-s { color: var(--w); }
-  .vitals[data-mode="standby"]::before { animation: none; opacity: .45; background-position: 4% 50%, 0 50%; }
-  .vitals[data-mode="flat"]::before { animation: none; filter: none; background: repeating-linear-gradient(90deg, var(--o2) 0 4px, transparent 4px 9px) 0 50% / 100% 1px no-repeat; }
+  .vitals[data-mode="standby"] .v-win::after { animation: none; opacity: .45; transform: translateX(7.8%); }      /* parked at the start of its track */
+  .vitals[data-mode="flat"] .v-win::after { display: none; }
+  .vitals[data-mode="flat"] .v-win::before { background: repeating-linear-gradient(90deg, var(--o2) 0 4px, transparent 4px 9px); }
   .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="flat"] .v-s::after { content: "DEREZZED"; font-size: 7.5px; color: var(--o); }
 
@@ -153,6 +165,64 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="tron"] body::before, :root[data-theme="tron"] .mark, :root[data-theme="tron"] .vitals::before,
-  :root[data-theme="tron"] .pill.busy { animation: none; }
+  :root[data-theme="tron"] .mark,
+  :root[data-theme="tron"] .pill, :root[data-theme="tron"] .pill.busy,
+  :root[data-theme="tron"] .stepper li.running .dot { animation: none; }      /* the disc, the busy badge, and the base style's own pulse on a badge or a step */
+  :root[data-theme="tron"] .vitals .v-win::after { animation: none; transform: translateX(97%); }      /* the cycle stands in the middle of its track */
 }
+
+/* ==== scene (tron): begin. The backdrop: one picture and 19 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-tron-1 { 0%, 100% { opacity: 0.55 } 50% { opacity: 1 } }
+@keyframes scene-tron-2 { 0%, 31%, 39%, 100% { opacity: 0 } 31.6% { opacity: 1 } 32.6% { opacity: 0.25 } 33.6% { opacity: 0.85 } 35.5% { opacity: 0.2 } }
+@keyframes scene-tron-3 { 0%, 62%, 69%, 100% { opacity: 0 } 62.4% { opacity: 0.9 } 63.2% { opacity: 0.3 } 63.8% { opacity: 1 } 65% { opacity: 0.35 } 66% { opacity: 0.7 } }
+@keyframes scene-tron-4 { 0%, 100% { opacity: 0.12 } 8%, 56% { opacity: 0.2 } 8.5% { opacity: 0.9 } 9.5% { opacity: 0.3 } 10.4% { opacity: 0.7 } 13% { opacity: 0.22 } 30% { opacity: 0.04 } 45% { opacity: 0.24 } 52%, 90% { opacity: 0.18 } 52.5% { opacity: 1 } 53.5% { opacity: 0.4 } 75% { opacity: 0.03 } }
+@keyframes scene-tron-5 { 0%, 33.3%, 100% { opacity: 0.08 } 66.7% { opacity: 0.85 } }
+@keyframes scene-tron-6 { 0%, 66.7%, 100% { opacity: 0.08 } 33.3% { opacity: 0.85 } }
+@keyframes scene-tron-7 { 0%, 100% { opacity: 0.85 } 33.3%, 66.7% { opacity: 0.08 } }
+@keyframes scene-tron-8 { 0%, 10%, 52%, 100% { opacity: 0 } 15.04%, 46.96% { opacity: 1 } }
+@keyframes scene-tron-9 { 0%, 10% { translate: 0 0 } 52%, 100% { translate: 188vh 0 } }
+@keyframes scene-tron-10 { 0%, 45%, 81%, 100% { opacity: 0 } 49.32%, 76.68% { opacity: 1 } }
+@keyframes scene-tron-11 { 0%, 45% { translate: 0 0 } 81%, 100% { translate: -188vh 0 } }
+@keyframes scene-tron-12 { 0%, 20%, 62%, 100% { opacity: 0 } 25.04%, 56.96% { opacity: 1 } }
+@keyframes scene-tron-13 { 0%, 20% { translate: 0 0 } 62%, 100% { translate: 188vh 0 } }
+@keyframes scene-tron-14 { 0%, 8% { translate: 0 0 } 33.5%, 100% { translate: calc(100vw + 107.26vh) 0 } }
+@keyframes scene-tron-15 { 0%, 40% { translate: 0 0 } 68.2%, 100% { translate: calc(-100vw - 74.684vh) 0 } }
+@keyframes scene-tron-16 { 0%, 15% { translate: 0 0 } 53.6%, 100% { translate: calc(100vw + 44.314vh) 0 } }
+@keyframes scene-tron-17 { 0% { translate: 0 0 } 20% { translate: calc(25vw + 4.5vh) 1.2vh } 40% { translate: calc(50vw + 9vh) -0.8vh } 60% { translate: calc(75vw + 13.5vh) 1vh } 80%, 100% { translate: calc(100vw + 18vh) -0.4vh } }
+@keyframes scene-tron-18 { 0%, 22%, 100% { opacity: 1 } 30%, 92% { opacity: 0.06 } }
+@keyframes scene-tron-19 { 0%, 30%, 78%, 100% { opacity: 0 } 36%, 70% { opacity: 0.8 } }
+@keyframes scene-tron-20 { 0%, 30% { translate: 0 0 } 78%, 100% { translate: 0 -43vh } }
+:root[data-theme="tron"] { background: rgb(0, 0, 0); }
+:root[data-theme="tron"] body { background: transparent; }
+:root[data-theme="tron"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/tron/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="tron"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="tron"] #scene i:nth-child(1) { left: calc(50vw - 44vh); top: 0; width: 88vh; height: 100vh; background-image: url("img/tron/column.webp"); opacity: 0.55; animation: scene-tron-1 7.5s ease-in-out infinite; }
+:root[data-theme="tron"] #scene i:nth-child(2) { left: calc(50vw - 62vh); top: 0; width: 60vh; height: 47vh; background-image: url("img/tron/flash0.webp"); opacity: 0; animation: scene-tron-2 19s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(3) { left: calc(50vw + 1vh); top: 0; width: 66vh; height: 46vh; background-image: url("img/tron/flash1.webp"); opacity: 0; animation: scene-tron-3 27s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(4) { left: calc(50vw - 25vh); top: 0; width: 56vh; height: 32vh; background-image: url("img/tron/flash2.webp"); opacity: 0.12; animation: scene-tron-4 23s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(5) { left: calc(50vw - 96vh); top: 63.6vh; width: 192vh; height: 36.4vh; background-image: url("img/tron/lines0.webp"); opacity: 0.08; animation: scene-tron-5 6s ease-in-out infinite; }
+:root[data-theme="tron"] #scene i:nth-child(6) { left: calc(50vw - 96vh); top: 63.6vh; width: 192vh; height: 36.4vh; background-image: url("img/tron/lines1.webp"); opacity: 0.08; animation: scene-tron-6 6s ease-in-out infinite; }
+:root[data-theme="tron"] #scene i:nth-child(7) { left: calc(50vw - 96vh); top: 63.6vh; width: 192vh; height: 36.4vh; background-image: url("img/tron/lines2.webp"); opacity: 0.85; animation: scene-tron-7 6s ease-in-out infinite; }
+:root[data-theme="tron"] #scene i:nth-child(8) { left: calc(50vw - 115.06vh); top: 84.746vh; width: 42.12vh; height: 3.159vh; background-image: url("img/tron/pulse.webp"); opacity: 0; animation: scene-tron-8 14s linear infinite, scene-tron-9 14s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(9) { left: calc(50vw + 80.079vh); top: 76.357vh; width: 27.842vh; height: 2.088vh; background-image: url("img/tron/pulse-l.webp"); opacity: 0; animation: scene-tron-10 21s linear infinite, scene-tron-11 21s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(10) { left: calc(50vw - 103.587vh); top: 71.265vh; width: 19.175vh; height: 1.438vh; background-image: url("img/tron/pulse.webp"); opacity: 0; animation: scene-tron-12 26s linear infinite, scene-tron-13 26s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(11) { left: -106.26vh; top: 86.672vh; width: 105.26vh; height: 9.018vh; background-image: url("img/tron/cycle0.webp"); animation: scene-tron-14 47s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(12) { left: calc(100vw + 1vh); top: 76.479vh; width: 72.684vh; height: 5.571vh; background-image: url("img/tron/cycle1.webp"); animation: scene-tron-15 61s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(13) { left: -43.314vh; top: 68.162vh; width: 42.314vh; height: 2.759vh; background-image: url("img/tron/cycle2.webp"); animation: scene-tron-16 79s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(14) { left: -16vh; top: 20vh; width: 13.6vh; height: 8.8vh; background-image: url("img/tron/craft.webp"); animation: scene-tron-17 210s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(15) { left: calc(50vw + 28.5vh); top: 23.81vh; width: 3vh; height: 3vh; background-image: url("img/tron/glow-or.webp"); opacity: 1; animation: scene-tron-18 2.9s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(16) { left: calc(50vw - 36.6vh); top: 31.09vh; width: 1.6vh; height: 1.6vh; background-image: url("img/tron/glow-or.webp"); opacity: 1; animation: scene-tron-18 3.7s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(17) { left: calc(50vw - 1.3vh); top: 50.5vh; width: 2.6vh; height: 11vh; background-image: url("img/tron/glow-wh.webp"); opacity: 0; animation: scene-tron-19 7.3s linear infinite, scene-tron-20 7.3s linear infinite; }
+:root[data-theme="tron"] #scene i:nth-child(18) { left: calc(50vw - 89.2vh); top: 0; width: 24vh; height: 100vh; background-image: url("img/tron/pylon0.webp"); }
+:root[data-theme="tron"] #scene i:nth-child(19) { left: calc(50vw + 65.2vh); top: 16vh; width: 24vh; height: 84vh; background-image: url("img/tron/pylon1.webp"); }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="tron"] #scene { background-image: url("img/tron/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="tron"] #scene i { animation: none !important; }
+  :root[data-theme="tron"] #scene i:nth-child(8), :root[data-theme="tron"] #scene i:nth-child(9), :root[data-theme="tron"] #scene i:nth-child(10), :root[data-theme="tron"] #scene i:nth-child(11), :root[data-theme="tron"] #scene i:nth-child(12), :root[data-theme="tron"] #scene i:nth-child(13), :root[data-theme="tron"] #scene i:nth-child(14), :root[data-theme="tron"] #scene i:nth-child(17) { display: none; }
+}
+/* ==== scene (tron): end ==== */

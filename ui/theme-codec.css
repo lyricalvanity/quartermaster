@@ -2,8 +2,16 @@
    contact tuned to a frequency, and the frequency is real: `.freq` holds the server's port divided by 100
    (8100 reads 81.00), written by app.js and hidden in every other theme. Beside it is the codec's signal
    meter, the rising staircase of bars, which fills over and over while the model is talking. The
-   resident model is the one on the line. Warnings carry the alert mark. */
-@keyframes cd-talk { from { background-size: 0% 100%, 100% 100%; } to { background-size: 100% 100%, 100% 100%; } }
+   resident model is the one on the line. Warnings carry the alert mark.
+   Behind the page is the place the calls are made from, #scene at the foot of this file: a drawing made for
+   this theme (not a still), a base on an arctic island at night as a light-amplifying scope shows it. A
+   heliport in its ring of deck lights, a watch tower whose searchlight leans across the snow, a hall with its
+   door half up, the sea, a ridge with a radar station, one red lamp on a camera, and snow falling over all
+   of it. The scan lines that lay under the whole page are on the plates of the cards now, and the page's
+   words stand on plates dark enough to be read over a lit door.
+   Whatever moves here changes only its opacity or its place, so the browser's compositor does all of it:
+   the meter fills by a bright block slid in under the staircase's shape, not by a background that grows. */
+@keyframes cd-talk { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes cd-blink { 50% { opacity: .25; } }
 
 :root[data-theme="codec"] {
@@ -15,14 +23,15 @@
   --mono: Consolas, "Lucida Console", monospace;
   --sans: Tahoma, Verdana, "Segoe UI", sans-serif;
   --seg: "OCR A Extended", Consolas, monospace;
+  --plate: rgba(1,8,4,.87);                                  /* a card: the scene is only just seen through it */
+  --raster: repeating-linear-gradient(0deg, rgba(78,224,138,.04) 0 1px, transparent 1px 3px);      /* the tube's lines */
   scrollbar-color: var(--line2) #000;
 
-  body { font-size: 12.5px;
-    background: repeating-linear-gradient(0deg, rgba(78,224,138,.045) 0 1px, transparent 1px 3px), #000; background-attachment: fixed; }
+  body { font-size: 12.5px; }
   ::selection { background: var(--g); color: #000; }
 
   /* ---- header ---- */
-  header { background: #000; border-bottom: 2px solid var(--g2); }
+  header { background: rgba(0,0,0,.9); border-bottom: 2px solid var(--g2); }
   .mark { flex: none; border: 0; border-radius: 0; background: repeating-linear-gradient(90deg, var(--g) 0 4px, transparent 4px 6px);
     clip-path: polygon(0 100%, 100% 0, 100% 100%); }
   .mark::after { display: none; }
@@ -49,16 +58,21 @@
   .hdr-actions .btn { white-space: nowrap; }
 
   /* ---- sections ---- */
-  h2 { display: flex; align-items: center; gap: 10px; margin: 18px 0 9px; font-weight: 700; font-size: 12px; letter-spacing: 3px; color: var(--g); }
-  h2::before { content: "MEMORY"; font-size: 9px; letter-spacing: 2px; background: var(--g); color: #000; padding: 2px 6px; }
-  h2::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
+  h2 { display: flex; align-items: center; gap: 10px; margin: 18px 0 9px; font-weight: 700; font-size: 12px; letter-spacing: 3px; color: var(--g);
+    text-shadow: 0 1px 0 #000, 0 0 4px #000, 0 0 10px #000; }      /* it stands on the snow itself */
+  h2::before { content: "MEMORY"; font-size: 9px; letter-spacing: 2px; background: var(--g); color: #000; padding: 2px 6px; text-shadow: none; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line2); box-shadow: 0 0 3px #000; }
+  /* a band's small print stands on the scene too, lamps and all: a dark edge keeps it read */
+  .band-tools { color: var(--fg2); text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000; }
 
   /* ---- contacts ---- */
-  .card, .panel, .preset { background: var(--bg2); border: 2px solid var(--g2); border-radius: 0; box-shadow: inset 0 0 0 1px #000, inset 0 0 22px -10px var(--g); }
+  .card, .panel, .preset { background: var(--raster), var(--plate); border: 2px solid var(--g2); border-radius: 0; box-shadow: inset 0 0 0 1px #000, inset 0 0 22px -10px var(--g); }
   .card::before { display: none; }
   .card.resident { border-color: var(--g); box-shadow: inset 0 0 0 1px #000, inset 0 0 26px -8px var(--g), 0 0 18px -6px var(--g); }
   .card.will-unload { border-color: var(--r); }
-  .card.down { opacity: .7; }
+  /* a contact whose server is down stands in shadow; faded, it let the searchlight through its words */
+  .card.down { opacity: 1; }
+  .card.down::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(0,0,0,.36); }
   /* the tuner: frequency on the left, PTT and MEMORY beside it */
   .freq { display: flex; align-items: baseline; gap: 12px; margin: -2px 0 2px; font: 34px/1 var(--seg); letter-spacing: 3px; color: var(--g2); }
   .freq::after { content: "PTT        MEMORY"; white-space: pre; font: 700 8.5px var(--sans); letter-spacing: 1.5px; color: var(--g3); }
@@ -81,22 +95,30 @@
   .pill.parked { background: var(--r); border-color: var(--r); color: #000; }
   .will { font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #000; background: var(--r); padding: 2px 7px; }
 
-  /* the signal meter: a staircase of bars */
-  .vitals { display: flex; align-items: flex-end; gap: 8px; }
+  /* the signal meter: a staircase of bars. The dim staircase is .vitals::before. The lit one lies on it: .v-win, cut
+     to the same shape and the same bars, holding one bright block that is slid in from the left by transform. It
+     stands 55 parts in 100 of the way in for a model that is loaded and 18 for a server standing by; while the
+     model is talking it goes all the way in and out again, twelve steps each way. Only the block moves, so
+     nothing is drawn again while it does. */
+  .vitals { --stair: polygon(0 100%, 100% 0, 100% 100%); --bars: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+    display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: end; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
+  .v-k { grid-area: 1 / 1; font-size: 0; }
   .v-k::before { content: "SIGNAL"; font: 700 9px var(--sans); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 18px; clip-path: polygon(0 100%, 100% 0, 100% 100%);
-    background: linear-gradient(var(--g), var(--g)) 0 0 / 55% 100% no-repeat, linear-gradient(var(--g3), var(--g3));
-    -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px); }
-  .v-s { order: 2; min-width: 78px; text-align: right; font: 700 9px var(--sans); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+  .vitals::before { content: ""; grid-area: 1 / 2; height: 18px; background: var(--g3); clip-path: var(--stair);
+    -webkit-mask: var(--bars); mask: var(--bars); }
+  .v-win { display: block; grid-area: 1 / 2; position: relative; height: 18px; overflow: hidden; clip-path: var(--stair);
+    -webkit-mask: var(--bars); mask: var(--bars); }
+  .v-win::before { content: ""; position: absolute; inset: 0; background: var(--g); transform: translateX(-45%); }
+  .v-s { grid-area: 1 / 3; min-width: 78px; text-align: right; font: 700 9px var(--sans); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="flat"]::before { background: var(--gd); }
+  .vitals[data-mode="flat"] .v-win { display: none; }
   .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="flat"] .v-s::after { content: "NO RESPONSE"; font-size: 9px; color: var(--r); }
-  .vitals[data-mode="standby"]::before { background: linear-gradient(var(--g2), var(--g2)) 0 0 / 18% 100% no-repeat, linear-gradient(var(--gd), var(--gd)); }
+  .vitals[data-mode="standby"]::before { background: var(--gd); }
+  .vitals[data-mode="standby"] .v-win::before { background: var(--g2); transform: translateX(-82%); }
   .vitals[data-mode="alive"] .v-s { color: var(--g); }
-  .vitals[data-mode="active"]::before { background: linear-gradient(var(--w), var(--w)) 0 0 / 0% 100% no-repeat, linear-gradient(var(--g3), var(--g3));
-    animation: cd-talk .55s steps(12) infinite alternate; }
+  .vitals[data-mode="active"] .v-win::before { background: var(--w); transform: none; animation: cd-talk .55s steps(12) infinite alternate; }
   .vitals[data-mode="active"] .v-s { color: var(--w); }
 
   /* ---- controls ---- */
@@ -149,6 +171,55 @@
   .bootscreen .boot-h { font: min(76px, 16vw)/1.25 var(--seg); letter-spacing: 6px; color: var(--g); text-shadow: 0 0 18px rgba(78,224,138,.7); }
 }
 
+/* nothing moves: a model that is talking shows its meter full and steady, and what the base style would pulse holds
+   still too. !important, because the rules that start these are the more specific. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="codec"] .vitals::before, :root[data-theme="codec"] .pill.busy, :root[data-theme="codec"] .warn::before { animation: none; }
+  :root[data-theme="codec"] .vitals .v-win::before,
+  :root[data-theme="codec"] .pill,
+  :root[data-theme="codec"] .pill.busy,
+  :root[data-theme="codec"] .stepper li.running .dot,
+  :root[data-theme="codec"] .warn::before { animation: none !important; }
 }
+
+/* ==== scene (codec): begin. The backdrop: one picture and 14 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-codec-1 { 0%, 37%, 40.2%, 81%, 82%, 100% { opacity: 0.5 } 37.3% { opacity: 0.1 } 37.9% { opacity: 0.55 } 38.4% { opacity: 0.2 } 39.2% { opacity: 0.62 } 81.3% { opacity: 0.18 } }
+@keyframes scene-codec-2 { 0%, 100% { opacity: 0 } 18% { opacity: 0.5 } 55% { opacity: 0.32 } }
+@keyframes scene-codec-3 { 0% { translate: 0 0.8vh } 100% { translate: -2.6vh -4vh } }
+@keyframes scene-codec-4 { 0%, 100% { rotate: -3deg } 17% { rotate: 5deg } 34% { rotate: -1deg } 52% { rotate: 8deg } 71% { rotate: -5deg } 86% { rotate: 2deg } }
+@keyframes scene-codec-5 { 0%, 36%, 64%, 100% { opacity: 0.1 } 46%, 54% { opacity: 0.55 } 50% { opacity: 1 } }
+@keyframes scene-codec-6 { 0%, 44%, 56%, 100% { opacity: 0 } 50% { opacity: 0.9 } }
+@keyframes scene-codec-7 { 0%, 8%, 14%, 22%, 100% { opacity: 0.05 } 3%, 17% { opacity: 1 } }
+@keyframes scene-codec-8 { 0%, 46%, 100% { opacity: 1 } 52%, 94% { opacity: 0.12 } }
+@keyframes scene-codec-9 { 0%, 100% { rotate: 21deg } 50% { rotate: -21deg } }
+@keyframes scene-codec-10 { 0%, 100% { translate: -16.245vh 5.435vh } 3.125%, 96.875% { translate: -15.986vh 5.398vh } 6.25%, 93.75% { translate: -15.185vh 5.274vh } 9.375%, 90.625% { translate: -13.815vh 5.029vh } 12.5%, 87.5% { translate: -11.874vh 4.609vh } 15.625%, 84.375% { translate: -9.399vh 3.946vh } 18.75%, 81.25% { translate: -6.483vh 2.975vh } 21.875%, 78.125% { translate: -3.281vh 1.655vh } 25%, 75% { translate: 0 0 } 28.125%, 71.875% { translate: 3.142vh -1.906vh } 31.25%, 68.75% { translate: 5.958vh -3.921vh } 34.375%, 65.625% { translate: 8.327vh -5.88vh } 37.5%, 62.5% { translate: 10.201vh -7.628vh } 40.625%, 59.375% { translate: 11.586vh -9.051vh } 43.75%, 56.25% { translate: 12.52vh -10.083vh } 46.875%, 53.125% { translate: 13.049vh -10.696vh } 50% { translate: 13.218vh -10.896vh } }
+@keyframes scene-codec-11 { to { translate: -22.014vh 65.972vh } }
+@keyframes scene-codec-12 { to { translate: -30vh 90vh } }
+:root[data-theme="codec"] { background: rgb(0, 0, 0); }
+:root[data-theme="codec"] body { background: transparent; }
+:root[data-theme="codec"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/codec/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="codec"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="codec"] #scene i:nth-child(1) { left: calc(50vw + 19vh); top: 53.6vh; width: 43vh; height: 22.4vh; background-image: url("img/codec/door.webp"); opacity: 0.5; animation: scene-codec-1 23s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(2) { left: calc(50vw + 15.61vh); top: 40.62vh; width: 8vh; height: 11vh; background-image: url("img/codec/steam0.webp"); opacity: 0; animation: scene-codec-2 7.3s ease-in-out infinite, scene-codec-3 7.3s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(3) { left: calc(50vw + 15.61vh); top: 40.62vh; width: 8vh; height: 11vh; background-image: url("img/codec/steam1.webp"); opacity: 0; animation: scene-codec-2 10.1s ease-in-out infinite, scene-codec-3 10.1s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(4) { left: calc(50vw + 44.85vh); top: 38.53vh; width: 8vh; height: 11vh; background-image: url("img/codec/steam1.webp"); opacity: 0; animation: scene-codec-2 8.6s ease-in-out infinite, scene-codec-3 8.6s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(5) { left: calc(50vw + 44.85vh); top: 38.53vh; width: 8vh; height: 11vh; background-image: url("img/codec/steam0.webp"); opacity: 0; animation: scene-codec-2 11.9s ease-in-out infinite, scene-codec-3 11.9s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(6) { left: calc(50vw + 7.35vh); top: 54.67vh; width: 6.4vh; height: 3.6vh; background-image: url("img/codec/sock.webp"); transform-origin: 90.6% 38.9%; animation: scene-codec-4 6.7s ease-in-out infinite; }
+:root[data-theme="codec"] #scene i:nth-child(7) { left: calc(50vw + 38.3vh); top: 20.9vh; width: 4.6vh; height: 4.6vh; background-image: url("img/codec/glow-green.webp"); opacity: 0.1; animation: scene-codec-5 5.2s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(8) { left: calc(50vw + 31.1vh); top: 22.45vh; width: 19vh; height: 1.5vh; background-image: url("img/codec/flare.webp"); opacity: 0; animation: scene-codec-6 5.2s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(9) { left: calc(50vw - 55.3vh); top: 41.75vh; width: 3.4vh; height: 3.4vh; background-image: url("img/codec/glow-green.webp"); opacity: 0.05; animation: scene-codec-7 7.9s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(10) { left: calc(50vw + 68.4vh); top: 72.3vh; width: 3vh; height: 3vh; background-image: url("img/codec/glow-red.webp"); opacity: 1; animation: scene-codec-8 2.3s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(11) { left: calc(50vw - 26.4vh); top: 39.56vh; width: 35vh; height: 51vh; background-image: url("img/codec/beam.webp"); transform-origin: 11.429% 4.706%; animation: scene-codec-9 26s ease-in-out infinite; }
+:root[data-theme="codec"] #scene i:nth-child(12) { left: calc(50vw - 14.614vh); top: 78.567vh; width: 30vh; height: 9vh; background-image: url("img/codec/pool.webp"); animation: scene-codec-10 26s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(13) { left: 0; right: -22.014vh; top: -65.972vh; bottom: 0; background: url("img/codec/snow1.webp") 0 0 / 22.014vh 32.986vh repeat; opacity: 0.6; animation: scene-codec-11 19s linear infinite; }
+:root[data-theme="codec"] #scene i:nth-child(14) { left: 0; right: -30vh; top: -90vh; bottom: 0; background: url("img/codec/snow0.webp") 0 0 / 30vh 45vh repeat; opacity: 0.85; animation: scene-codec-12 13s linear infinite; }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="codec"] #scene { background-image: url("img/codec/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="codec"] #scene i { animation: none !important; }
+  :root[data-theme="codec"] #scene i:nth-child(2), :root[data-theme="codec"] #scene i:nth-child(3), :root[data-theme="codec"] #scene i:nth-child(4), :root[data-theme="codec"] #scene i:nth-child(5), :root[data-theme="codec"] #scene i:nth-child(12), :root[data-theme="codec"] #scene i:nth-child(13), :root[data-theme="codec"] #scene i:nth-child(14) { display: none; }
+}
+/* ==== scene (codec): end ==== */

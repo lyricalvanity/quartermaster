@@ -1,37 +1,49 @@
 /* WOPR, after WarGames (1983). David's terminal for the type (pale blue capitals on black, buttons in square
-   brackets) and NORAD's big board for the rest: vector blue, missile tracks arcing across the background,
-   and the DEFCON board. The board is real: #defcon carries a level from 5 to 1 set by app.js from how full
-   the card is (5 under a fifth, 1 at four fifths and over). Each unit has a row of WOPR's lamps; they
-   twinkle while the model works and go dark when the server is down. The resident model is Joshua. */
-@keyframes wp-lamps { to { -webkit-mask-position: 112px 0; mask-position: 112px 0; } }
+   brackets) and NORAD's big board for the rest: vector blue, and the DEFCON board. The board is real: #defcon
+   carries a level from 5 to 1 set by app.js from how full the card is (5 under a fifth, 1 at four fifths and
+   over). Each unit has a row of WOPR's lamps; they twinkle while the model works and go dark when the server is
+   down. The resident model is Joshua.
+   Behind the page is the war room itself, #scene, at the foot of this file: a drawing made for this theme (not a
+   still): the big board with the world on it, missile tracks that light a piece at a time and the place each
+   falls, the tiers of consoles, and the machine with its lamps. The tracks the old backdrop drew are the scene's
+   now. Everything that moves, there and here, moves by opacity or by turning, so the browser's compositor does
+   all of it: a lamp that twinkles is a picture of lit lamps shown and hidden, never a mask that slides. */
 @keyframes wp-blink { 50% { opacity: .25; } }
+/* three counts for lamps to twinkle to: on and off in steps (steps(1) holds each until the next) */
+@keyframes wp-tw-a { 0%, 30%, 70% { opacity: 1; } 15%, 55%, 85% { opacity: 0; } }
+@keyframes wp-tw-b { 0%, 45%, 90% { opacity: 0; } 20%, 60% { opacity: 1; } }
+@keyframes wp-tw-c { 0%, 40%, 75% { opacity: 1; } 10%, 50%, 88% { opacity: 0; } }
 
 :root[data-theme="wopr"] {
   --p: #A8ECFF; --p2: #5fa9c9; --p3: #3d7391; --vec: #2f8cff; --amb: #FFB000; --red: #FF3B30;
-  --arcs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 520' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%232f8cff' stroke-opacity='.22'%3E%3Cpath d='M60 430Q380 -60 760 300'/%3E%3Cpath d='M140 470Q520 20 980 260'/%3E%3Cpath d='M1150 440Q820 -40 420 330'/%3E%3Cpath d='M1080 480Q700 60 240 290' stroke-dasharray='6 8'/%3E%3C/g%3E%3Cg fill='%23ff3b30' fill-opacity='.5'%3E%3Ccircle cx='760' cy='300' r='4'/%3E%3Ccircle cx='980' cy='260' r='4'/%3E%3Ccircle cx='420' cy='330' r='4'/%3E%3Ccircle cx='240' cy='290' r='4'/%3E%3C/g%3E%3C/svg%3E");
-  --bg: #00040a; --bg2: rgba(0,10,22,.88); --bg3: #041426; --line: #0d2f52; --line2: #1d5fa8;
+  --bg: #00040a; --bg2: rgba(0,8,18,.9); --bg3: #041426; --line: #0d2f52; --line2: #1d5fa8;
   --fg: #A8ECFF; --fg2: #5fa9c9; --fg3: #3d7391;
   --e1: #A8ECFF; --e2: #A8ECFF; --e3: #A8ECFF; --e0: #3d7391;
   --ok: #A8ECFF; --warn: #FFB000; --bad: #FF3B30; --busy: #fff; --idle: #5fa9c9;
   --mono: Consolas, "Lucida Console", monospace;
   --sans: Consolas, "Lucida Console", monospace;
+  /* one lit lamp of the machine, 14px to a lamp, in amber, red and white; and one of the header's */
+  --on: radial-gradient(circle at 7px 50%, #FFB000 0 2.7px, rgba(255,176,0,.35) 3.5px, transparent 5px);
+  --on-red: radial-gradient(circle at 7px 50%, #FF3B30 0 2.7px, rgba(255,59,48,.35) 3.5px, transparent 5px);
+  --on-white: radial-gradient(circle at 7px 50%, #fff 0 2.7px, rgba(255,255,255,.35) 3.5px, transparent 5px);
+  --dot: radial-gradient(circle, #FFB000 0 2px, transparent 2.6px);
   scrollbar-color: var(--line2) var(--bg);
 
-  body { font-size: 13.5px; text-transform: uppercase; letter-spacing: .6px; text-shadow: 0 0 6px rgba(120,220,255,.35);
-    background: var(--arcs) 50% 60% / 100% 78% no-repeat,
-      repeating-linear-gradient(0deg, rgba(47,140,255,.06) 0 1px, transparent 1px 60px),
-      repeating-linear-gradient(90deg, rgba(47,140,255,.06) 0 1px, transparent 1px 60px), var(--bg);
-    background-attachment: fixed; }
+  body { font-size: 13.5px; text-transform: uppercase; letter-spacing: .6px; text-shadow: 0 0 6px rgba(120,220,255,.35); }
   ::selection { background: var(--p); color: #000; text-shadow: none; }
   .c-source, #log-body, #log-filter, input { text-transform: none; }
 
   /* ---- header ---- */
-  header { background: rgba(0,4,10,.88); border-bottom: 1px solid var(--line2); }
-  .mark { flex: none; border: 1px solid var(--line2); border-radius: 2px; background: radial-gradient(circle, var(--amb) 0 2px, transparent 2.6px) 1px 1px / 8px 8px;
-    -webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 16px, #000 16px 32px, transparent 32px 40px);
-            mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 16px, #000 16px 32px, transparent 32px 40px);
-    animation: wp-lamps 2.4s steps(8) infinite; }
-  .mark::after { display: none; }
+  header { background: rgba(0,4,10,.9); border-bottom: 1px solid var(--line2); }
+  /* a block of the machine's lamps: nine sockets, two lamps that stay lit, and two sets that twinkle */
+  .mark { flex: none; border: 1px solid var(--line2); border-radius: 2px;
+    background: var(--dot) 1px 1px / 8px 8px no-repeat, var(--dot) 17px 9px / 8px 8px no-repeat,
+      radial-gradient(circle, #3b2900 0 2px, transparent 2.6px) 1px 1px / 8px 8px, #000; }
+  .mark::before, .mark::after { content: ""; position: absolute; inset: 0; border-radius: 0; }
+  .mark::before { background: var(--dot) 9px 1px / 8px 8px no-repeat, var(--dot) 1px 17px / 8px 8px no-repeat, var(--dot) 17px 17px / 8px 8px no-repeat;
+    animation: wp-tw-a 2.9s steps(1) infinite; }
+  .mark::after { background: var(--dot) 9px 9px / 8px 8px no-repeat, var(--dot) 17px 1px / 8px 8px no-repeat, var(--dot) 1px 9px / 8px 8px no-repeat, var(--dot) 9px 17px / 8px 8px no-repeat;
+    animation: wp-tw-b 3.7s steps(1) infinite; }
   .title { font-weight: 700; font-size: 17px; letter-spacing: 4px; color: #fff; }
   .sub { color: var(--fg2); }
   .sub::before { content: "WOPR // "; color: var(--amb); }
@@ -61,13 +73,19 @@
   .conn.on { color: var(--amb); }
   .hdr-actions .btn { white-space: nowrap; }
 
-  /* ---- sections ---- */
-  h2 { width: fit-content; font-weight: 700; font-size: 13px; letter-spacing: 4px; color: #fff; border-bottom: 1px solid var(--vec); padding: 0 24px 3px 0; margin: 18px 0 10px; }
+  /* ---- sections: these stand on the war room itself, so each has a dark edge to be read against the board ---- */
+  h2 { width: fit-content; font-weight: 700; font-size: 13px; letter-spacing: 4px; color: #fff; border-bottom: 1px solid var(--vec); padding: 0 24px 3px 0; margin: 18px 0 10px;
+    text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 10px #000; }
+  .band-tools, .band-tools .ver { color: var(--fg); text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000, 0 0 14px #000; }
 
   /* ---- units ---- */
   .card, .panel, .preset { background: var(--bg2); border: 1px solid var(--line2); border-radius: 0; box-shadow: none; }
   .card::before { display: none; }
   .card.resident { border-color: #fff; box-shadow: 0 0 18px -7px var(--p); }
+  /* a unit whose server is down is in shadow, not seen through: with the board lit behind the page, a card that let
+     a fifth of it through had the map across its words */
+  .card.down { opacity: 1; }
+  .card.down::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(0,4,10,.36); }
   .card.will-unload { border-color: var(--red); }
   .c-name { font-weight: 700; font-size: 15px; letter-spacing: 1.5px; color: #fff; }
   .card.resident .c-name::after { content: "  [JOSHUA]"; color: var(--amb); font-size: 12px; }
@@ -86,25 +104,37 @@
   .pill.parked { background: var(--red); border-color: var(--red); color: #000; text-shadow: none; }
   .will { color: #fff; background: var(--red); padding: 2px 8px; text-shadow: none; }
 
-  /* WOPR's lamps */
-  .vitals { display: flex; align-items: center; gap: 8px; }
+  /* WOPR's lamps: a row of sockets, 14px to a lamp, and over it the lit lamps as pictures: one set that stays lit
+     while the server is up (.v-win) and three that twinkle, each shown and hidden to its own count (the row's
+     ::after and .v-win's ::before and ::after). Only opacity ever changes. Down: sockets alone. Up with nothing
+     loaded: the steady set, dim. Loaded: all four, slowly. Working: quickly, to the model's own speed (--sweep is
+     set by the page from tokens a second), with red and white among the amber. */
+  .vitals { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
+  .v-k { grid-area: 1 / 1; font-size: 0; }
   .v-k::before { content: "WOPR"; font: 10.5px var(--mono); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 10px; text-shadow: none;
-    background: radial-gradient(circle, var(--amb) 0 3px, transparent 3.6px) 0 50% / 14px 10px repeat-x;
-    -webkit-mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 28px, #000 28px 56px, transparent 56px 84px, #000 84px 98px, transparent 98px 112px);
-            mask: repeating-linear-gradient(90deg, #000 0 14px, transparent 14px 28px, #000 28px 56px, transparent 56px 84px, #000 84px 98px, transparent 98px 112px); }
-  .v-s { order: 2; min-width: 72px; text-align: right; font: 10.5px var(--mono); letter-spacing: 1.5px; color: var(--fg3); white-space: nowrap; }
-  .vitals[data-mode="flat"]::before { background: radial-gradient(circle, #24303c 0 3px, transparent 3.6px) 0 50% / 14px 10px repeat-x; -webkit-mask: none; mask: none; }
+  .vitals::before, .vitals::after { content: ""; }
+  .vitals::before, .vitals::after, .v-win { grid-area: 1 / 2; height: 10px; text-shadow: none; }
+  .vitals::before { background: radial-gradient(circle, #24303c 0 3px, transparent 3.6px) 0 50% / 14px 10px repeat-x; }
+  .v-win { display: block; position: relative; background: var(--on) 0 0 / 84px 10px repeat-x, var(--on) 42px 0 / 140px 10px repeat-x; }
+  .vitals::after { background: var(--on) 14px 0 / 70px 10px repeat-x, var(--on) 56px 0 / 98px 10px repeat-x; }
+  .v-win::before, .v-win::after { content: ""; position: absolute; inset: 0; }
+  .v-win::before { background: var(--on) 42px 0 / 70px 10px repeat-x, var(--on) 28px 0 / 98px 10px repeat-x, var(--on) 84px 0 / 98px 10px repeat-x; }
+  .v-win::after { background: var(--on) 28px 0 / 70px 10px repeat-x, var(--on) 0 0 / 98px 10px repeat-x; }
+  .v-s { grid-area: 1 / 3; min-width: 72px; text-align: right; font: 10.5px var(--mono); letter-spacing: 1.5px; color: var(--fg3); white-space: nowrap; }
+  .vitals[data-mode="flat"]::after, .vitals[data-mode="flat"] .v-win { display: none; }
   .vitals[data-mode="flat"] .v-s { color: var(--red); }
-  .vitals[data-mode="standby"]::before { opacity: .4; }
-  .vitals[data-mode="alive"]::before { animation: wp-lamps 6s steps(8) infinite; }
+  .vitals[data-mode="standby"]::after, .vitals[data-mode="standby"] .v-win::before, .vitals[data-mode="standby"] .v-win::after { display: none; }
+  .vitals[data-mode="standby"] .v-win { opacity: .45; }
+  .vitals[data-mode="alive"]::after { animation: wp-tw-a 5.3s steps(1) infinite; }
+  .vitals[data-mode="alive"] .v-win::before { animation: wp-tw-b 7.1s steps(1) infinite; }
+  .vitals[data-mode="alive"] .v-win::after { animation: wp-tw-c 6.1s steps(1) infinite; }
   .vitals[data-mode="alive"] .v-s { color: var(--p); }
-  .vitals[data-mode="active"]::before { animation: wp-lamps .9s steps(8) infinite;
-    background: radial-gradient(circle, #fff 0 3px, transparent 3.6px) 0 50% / 42px 10px repeat-x,
-                radial-gradient(circle, var(--red) 0 3px, transparent 3.6px) 14px 50% / 70px 10px repeat-x,
-                radial-gradient(circle, var(--amb) 0 3px, transparent 3.6px) 0 50% / 14px 10px repeat-x; }
+  .vitals[data-mode="active"]::after { animation: wp-tw-a calc(var(--sweep, 1.4s) * .55) steps(1) infinite; }
+  .vitals[data-mode="active"] .v-win::before { animation: wp-tw-b calc(var(--sweep, 1.4s) * .8) steps(1) infinite;
+    background: var(--on-red) 42px 0 / 70px 10px repeat-x, var(--on) 28px 0 / 98px 10px repeat-x, var(--on) 84px 0 / 98px 10px repeat-x; }
+  .vitals[data-mode="active"] .v-win::after { animation: wp-tw-c calc(var(--sweep, 1.4s) * .42) steps(1) infinite;
+    background: var(--on-white) 28px 0 / 70px 10px repeat-x, var(--on-white) 0 0 / 98px 10px repeat-x; }
   .vitals[data-mode="active"] .v-s { color: #fff; }
 
   /* ---- controls: square brackets, as typed ---- */
@@ -157,7 +187,78 @@
   .bootscreen pre::after { content: "\2588"; animation: wp-blink .9s steps(1) infinite; }
 }
 
+/* no motion asked for: the lamps stand lit and still, nothing blinks (the scene's own block, below, stops the room) */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="wopr"] .mark, :root[data-theme="wopr"] .vitals::before, :root[data-theme="wopr"] .pill.busy,
-  :root[data-theme="wopr"] .defcon span { animation: none; }
+  :root[data-theme="wopr"] .mark::before, :root[data-theme="wopr"] .mark::after,
+  :root[data-theme="wopr"] .vitals::after, :root[data-theme="wopr"] .v-win::before, :root[data-theme="wopr"] .v-win::after,
+  :root[data-theme="wopr"] .pill, :root[data-theme="wopr"] .defcon span,
+  :root[data-theme="wopr"] .r-main::after, :root[data-theme="wopr"] .m-head::after,
+  :root[data-theme="wopr"] .bootscreen pre::after { animation: none !important; }
 }
+
+/* ==== scene (wopr): begin. The backdrop: one picture and 26 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-wopr-1 { 0%, 6.897%, 55.172%, 100% { opacity: 0 } 7.414%, 46.552% { opacity: 1 } }
+@keyframes scene-wopr-2 { 0%, 9.655%, 55.172%, 100% { opacity: 0 } 10.172%, 46.552% { opacity: 1 } }
+@keyframes scene-wopr-3 { 0%, 12.414%, 55.172%, 100% { opacity: 0 } 12.931%, 46.552% { opacity: 1 } }
+@keyframes scene-wopr-4 { 0%, 15.172%, 55.172%, 100% { opacity: 0 } 15.69%, 46.552% { opacity: 1 } }
+@keyframes scene-wopr-5 { 0%, 17.931%, 55.172%, 100% { opacity: 0 } 18.448%, 46.552% { opacity: 1 } }
+@keyframes scene-wopr-6 { 0%, 20.69%, 55.172%, 100% { opacity: 0 } 21.103%, 24.552%, 28% { opacity: 1 } 22.828%, 26.276% { opacity: 0.3 } 29.724% { opacity: 0.35 } 31.448% { opacity: 0.9 } 46.552% { opacity: 0.6 } }
+@keyframes scene-wopr-7 { 0%, 29.73%, 68.919%, 100% { opacity: 0 } 30.135%, 62.162% { opacity: 1 } }
+@keyframes scene-wopr-8 { 0%, 31.892%, 68.919%, 100% { opacity: 0 } 32.297%, 62.162% { opacity: 1 } }
+@keyframes scene-wopr-9 { 0%, 34.054%, 68.919%, 100% { opacity: 0 } 34.459%, 62.162% { opacity: 1 } }
+@keyframes scene-wopr-10 { 0%, 36.216%, 68.919%, 100% { opacity: 0 } 36.622%, 62.162% { opacity: 1 } }
+@keyframes scene-wopr-11 { 0%, 38.378%, 68.919%, 100% { opacity: 0 } 38.784%, 62.162% { opacity: 1 } }
+@keyframes scene-wopr-12 { 0%, 40.541%, 68.919%, 100% { opacity: 0 } 40.865%, 43.568%, 46.27% { opacity: 1 } 42.216%, 44.919% { opacity: 0.3 } 47.622% { opacity: 0.35 } 48.973% { opacity: 0.9 } 62.162% { opacity: 0.6 } }
+@keyframes scene-wopr-13 { 0%, 21.739%, 65.217%, 100% { opacity: 0 } 22.391%, 56.522% { opacity: 1 } }
+@keyframes scene-wopr-14 { 0%, 24.783%, 65.217%, 100% { opacity: 0 } 25.435%, 56.522% { opacity: 1 } }
+@keyframes scene-wopr-15 { 0%, 27.826%, 65.217%, 100% { opacity: 0 } 28.478%, 56.522% { opacity: 1 } }
+@keyframes scene-wopr-16 { 0%, 30.87%, 65.217%, 100% { opacity: 0 } 31.522%, 56.522% { opacity: 1 } }
+@keyframes scene-wopr-17 { 0%, 33.913%, 65.217%, 100% { opacity: 0 } 34.435%, 38.783%, 43.13% { opacity: 1 } 36.609%, 40.957% { opacity: 0.3 } 45.304% { opacity: 0.35 } 47.478% { opacity: 0.9 } 56.522% { opacity: 0.6 } }
+@keyframes scene-wopr-18 { 0%, 24.25%, 37.5%, 49.25%, 75%, 86.75%, 100% { opacity: 1 } 25%, 36.75%, 50%, 74.25%, 87.5%, 99.25% { opacity: 0 } }
+@keyframes scene-wopr-19 { 0%, 9.4%, 30%, 39.4%, 50%, 59.4%, 80%, 100% { opacity: 0 } 10%, 29.4%, 40%, 49.4%, 60%, 79.4% { opacity: 1 } }
+@keyframes scene-wopr-20 { 0%, 7.833%, 25%, 41.167%, 50%, 57.833%, 75%, 82.833%, 91.667%, 100% { opacity: 1 } 8.333%, 24.5%, 41.667%, 49.5%, 58.333%, 74.5%, 83.333%, 91.167% { opacity: 0 } }
+@keyframes scene-wopr-21 { 0%, 21.556%, 33.333%, 43.778%, 66.667%, 77.111%, 100% { opacity: 0 } 22.222%, 32.667%, 44.444%, 66%, 77.778%, 99.333% { opacity: 1 } }
+@keyframes scene-wopr-22 { 0%, 100% { opacity: 0.15 } 9% { opacity: 0.8 } 21% { opacity: 0.3 } 34% { opacity: 1 } 48% { opacity: 0.2 } 63% { opacity: 0.7 } 80% { opacity: 0.1 } }
+@keyframes scene-wopr-23 { 0%, 100% { opacity: 0.7 } 13% { opacity: 0.2 } 27% { opacity: 0.9 } 39% { opacity: 0.4 } 55% { opacity: 1 } 71% { opacity: 0.15 } 86% { opacity: 0.6 } }
+@keyframes scene-wopr-24 { to { rotate: 360deg } }
+@keyframes scene-wopr-25 { 0%, 24%, 100% { opacity: 1 } 32%, 90% { opacity: 0.08 } }
+:root[data-theme="wopr"] { background: rgb(0, 0, 0); }
+:root[data-theme="wopr"] body { background: transparent; }
+:root[data-theme="wopr"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/wopr/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="wopr"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="wopr"] #scene i:nth-child(1) { left: calc(50vw - 30vh); top: 9vh; width: 39vh; height: 11vh; background-image: url("img/wopr/trk-a-0.webp"); opacity: 0; animation: scene-wopr-1 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(2) { left: calc(50vw - 30vh); top: 9vh; width: 39vh; height: 11vh; background-image: url("img/wopr/trk-a-1.webp"); opacity: 0; animation: scene-wopr-2 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(3) { left: calc(50vw - 30vh); top: 9vh; width: 39vh; height: 11vh; background-image: url("img/wopr/trk-a-2.webp"); opacity: 0; animation: scene-wopr-3 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(4) { left: calc(50vw - 30vh); top: 9vh; width: 39vh; height: 11vh; background-image: url("img/wopr/trk-a-3.webp"); opacity: 0; animation: scene-wopr-4 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(5) { left: calc(50vw - 30vh); top: 9vh; width: 39vh; height: 11vh; background-image: url("img/wopr/trk-a-4.webp"); opacity: 0; animation: scene-wopr-5 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(6) { left: calc(50vw + 4.43vh); top: 13.92vh; width: 4.6vh; height: 4.6vh; background-image: url("img/wopr/glow-red.webp"); opacity: 0; animation: scene-wopr-6 29s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(7) { left: calc(50vw - 24vh); top: 11.8vh; width: 39vh; height: 10.4vh; background-image: url("img/wopr/trk-b-0.webp"); opacity: 0; animation: scene-wopr-7 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(8) { left: calc(50vw - 24vh); top: 11.8vh; width: 39vh; height: 10.4vh; background-image: url("img/wopr/trk-b-1.webp"); opacity: 0; animation: scene-wopr-8 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(9) { left: calc(50vw - 24vh); top: 11.8vh; width: 39vh; height: 10.4vh; background-image: url("img/wopr/trk-b-2.webp"); opacity: 0; animation: scene-wopr-9 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(10) { left: calc(50vw - 24vh); top: 11.8vh; width: 39vh; height: 10.4vh; background-image: url("img/wopr/trk-b-3.webp"); opacity: 0; animation: scene-wopr-10 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(11) { left: calc(50vw - 24vh); top: 11.8vh; width: 39vh; height: 10.4vh; background-image: url("img/wopr/trk-b-4.webp"); opacity: 0; animation: scene-wopr-11 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(12) { left: calc(50vw - 24.56vh); top: 17.96vh; width: 4.6vh; height: 4.6vh; background-image: url("img/wopr/glow-red.webp"); opacity: 0; animation: scene-wopr-12 37s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(13) { left: calc(50vw - 12.4vh); top: 12.2vh; width: 19.6vh; height: 7vh; background-image: url("img/wopr/trk-c-0.webp"); opacity: 0; animation: scene-wopr-13 23s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(14) { left: calc(50vw - 12.4vh); top: 12.2vh; width: 19.6vh; height: 7vh; background-image: url("img/wopr/trk-c-1.webp"); opacity: 0; animation: scene-wopr-14 23s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(15) { left: calc(50vw - 12.4vh); top: 12.2vh; width: 19.6vh; height: 7vh; background-image: url("img/wopr/trk-c-2.webp"); opacity: 0; animation: scene-wopr-15 23s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(16) { left: calc(50vw - 12.4vh); top: 12.2vh; width: 19.6vh; height: 7vh; background-image: url("img/wopr/trk-c-3.webp"); opacity: 0; animation: scene-wopr-16 23s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(17) { left: calc(50vw + 2.58vh); top: 12.94vh; width: 4.6vh; height: 4.6vh; background-image: url("img/wopr/glow-red.webp"); opacity: 0; animation: scene-wopr-17 23s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(18) { left: calc(50vw + 43vh); top: 59.6vh; width: 40vh; height: 29vh; background-image: url("img/wopr/lamps1.webp"); opacity: 1; animation: scene-wopr-18 3.1s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(19) { left: calc(50vw + 43vh); top: 59.6vh; width: 40vh; height: 29vh; background-image: url("img/wopr/lamps2.webp"); opacity: 0; animation: scene-wopr-19 4.7s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(20) { left: calc(50vw + 43vh); top: 59.6vh; width: 40vh; height: 29vh; background-image: url("img/wopr/lamps3.webp"); opacity: 1; animation: scene-wopr-20 5.9s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(21) { left: calc(50vw + 43vh); top: 59.6vh; width: 40vh; height: 29vh; background-image: url("img/wopr/lamps4.webp"); opacity: 0; animation: scene-wopr-21 7.3s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(22) { left: calc(50vw - 117vh); top: 69.6vh; width: 175vh; height: 30vh; background-image: url("img/wopr/scr1.webp"); opacity: 0.15; animation: scene-wopr-22 6.1s ease-in-out infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(23) { left: calc(50vw - 117vh); top: 69.6vh; width: 175vh; height: 30vh; background-image: url("img/wopr/scr2.webp"); opacity: 0.7; animation: scene-wopr-23 8.3s ease-in-out infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(24) { left: calc(50vw + 17.57vh); top: 51.91vh; width: 11.8vh; height: 11.8vh; background-image: url("img/wopr/sweep.webp"); transform-origin: 50% 50%; animation: scene-wopr-24 5.5s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(25) { left: calc(50vw - 36.37vh); top: 64.41vh; width: 3.4vh; height: 3.4vh; background-image: url("img/wopr/glow-red.webp"); opacity: 1; animation: scene-wopr-25 2.9s linear infinite; }
+:root[data-theme="wopr"] #scene i:nth-child(26) { left: calc(50vw + 32.97vh); top: 64.41vh; width: 3.4vh; height: 3.4vh; background-image: url("img/wopr/glow-red.webp"); opacity: 1; animation: scene-wopr-25 3.7s linear infinite; }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="wopr"] #scene { background-image: url("img/wopr/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="wopr"] #scene i { animation: none !important; }
+}
+/* ==== scene (wopr): end ==== */

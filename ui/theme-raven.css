@@ -5,7 +5,7 @@
    the help bar along the bottom, the green weapon box (here: what is on the card), AP as the big number
    (here: free VRAM), an EN gauge per unit, and the NOTICE box. Drawn from reference screenshots, not copied. */
 @keyframes rv-sweep { to { transform: rotate(360deg); } }
-@keyframes rv-charge { from { background-position: -90px 0, 0 0; } to { background-position: calc(100% + 90px) 0, 0 0; } }
+@keyframes rv-charge { from { transform: translateX(-90px); } to { transform: translateX(100%); } }
 @keyframes rv-blink { 50% { opacity: .45; } }
 
 :root:is([data-theme="cortex"], [data-theme="concord"]) {
@@ -112,20 +112,27 @@
   .pill.parked { color: #000; background: var(--bad); border-color: var(--bad); }
   .will { font: 700 7.5px var(--ac); letter-spacing: 1.5px; text-transform: uppercase; color: var(--bad); background: #120404; border: 1px solid var(--bad); border-radius: 999px; padding: 3px 9px; }
 
-  /* EN gauge: empty when the server is down, part charged on standby, full when loaded, a pulse runs through it while it works */
+  /* EN gauge: empty when the server is down, part charged on standby, full when loaded, a pulse runs through it while it works.
+     The pulse is a box of its own (.v-k::after): the same white stretch, slid along the track by transform and cut off by
+     the track's edges, so the compositor moves it and the page draws nothing again while it runs. (It was one more
+     background on the track, moved by background-position: that is redrawn by the page on every frame.) A box that is
+     to hold the pulse and clip it must be an element, so the track is .v-k and the label is the row's ::before; they
+     were the other way about. .v-k and not .v-win: the page makes a new .v-win whenever a unit's speed changes and the
+     pulse would start again each time. content-box: the track was a ::before, which the page's "* { box-sizing }" does
+     not reach, and stood 5px over its rule; as an element it would lose a pixel. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
-  .v-k::before { content: "EN"; font: 700 8px var(--ac); letter-spacing: 1.5px; color: var(--fg2); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 5px; border-bottom: 1px solid var(--rule);
-    background: linear-gradient(90deg, transparent, #fff 50%, transparent) -90px 0 / 90px 100% no-repeat,
-                linear-gradient(90deg, var(--bar1), var(--bar2)) 0 0 / var(--en, 100%) 100% no-repeat, rgba(255,255,255,.07); }
+  .vitals::before { content: "EN"; order: 0; font: 700 8px var(--ac); letter-spacing: 1.5px; color: var(--fg2); }
+  .v-k { order: 1; flex: 1; box-sizing: content-box; position: relative; overflow: hidden; height: 5px; font-size: 0; border-bottom: 1px solid var(--rule);
+    background: linear-gradient(90deg, var(--bar1), var(--bar2)) 0 0 / var(--en, 100%) 100% no-repeat, rgba(255,255,255,.07); }
   .v-s { order: 2; min-width: 66px; text-align: right; font: 700 7.5px var(--ac); letter-spacing: 1.2px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="flat"] { --en: 0%; }
   .vitals[data-mode="flat"] .v-s { color: var(--bad); }
   .vitals[data-mode="standby"] { --en: 34%; }
   .vitals[data-mode="alive"] .v-s { color: var(--weapon); }
-  .vitals[data-mode="active"]::before { animation: rv-charge 1.1s linear infinite; }
+  .vitals[data-mode="active"] .v-k::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, #fff 50%, transparent) 0 0 / 90px 100% no-repeat;
+    transform: translateX(-90px); animation: rv-charge 1.1s linear infinite; }
   .vitals[data-mode="active"] .v-s { color: var(--sel); }
 
   /* ---- controls: menu bars; the one under the cursor takes the selection colour ---- */
@@ -232,5 +239,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root:is([data-theme="cortex"], [data-theme="concord"]) .mark::before,
   :root:is([data-theme="cortex"], [data-theme="concord"]) .pill.busy,
-  :root:is([data-theme="cortex"], [data-theme="concord"]) .vitals[data-mode="active"]::before { animation: none; }
+  :root:is([data-theme="cortex"], [data-theme="concord"]) .vitals[data-mode="active"] .v-k::after { animation: none; }
 }

@@ -4,7 +4,7 @@
    storage for the folded legacy servers, the visitor centre for services. Each unit shows its perimeter
    fence: 10,000 volts when the model is loaded, FENCE DOWN when the server is. A refused action is told it
    didn't say the magic word. */
-@keyframes jp-zap { from { background-position: -70px 50%, 0 0, 0 0; } to { background-position: calc(100% + 70px) 50%, 0 0, 0 0; } }
+@keyframes jp-zap { from { transform: translateX(-70px); } to { transform: translateX(100%); } }
 @keyframes jp-blink { 50% { opacity: .25; } }
 
 :root[data-theme="jurassic"] {
@@ -92,21 +92,25 @@
   .pill.parked::before { background: #ff4a4a; box-shadow: 0 0 6px #ff4a4a; }
   .will { font: 700 10.5px var(--sans); letter-spacing: 1px; text-transform: uppercase; color: #fff; background: var(--jr); padding: 3px 7px; }
 
-  /* the perimeter fence */
+  /* the perimeter fence: its name (the row's ::before), then posts and wires (.v-k), and while the unit works a
+     charge running along them. The charge is a strip as long as the fence, lit over its first 70px, slid from one
+     end to the other by transform and cut off by the fence's own ends: nothing is drawn again while it runs. It
+     stands on .v-k, which lasts as long as the row, and not on .v-win, which is made anew whenever the unit's
+     speed changes: there the charge would jump back to the start each time. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
-  .v-k::before { content: "FENCE"; font: 700 10px var(--sans); letter-spacing: 1.5px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 14px;
-    background: linear-gradient(90deg, transparent, var(--jy) 50%, transparent) -70px 50% / 70px 100% no-repeat,
-                repeating-linear-gradient(90deg, #111 0 3px, transparent 3px 34px),                       /* posts */
+  .vitals::before { content: "FENCE"; order: 0; font: 700 10px var(--sans); letter-spacing: 1.5px; color: var(--fg3); }
+  .v-k { order: 1; flex: 1; position: relative; height: 14px; overflow: hidden; font-size: 0;
+    background: repeating-linear-gradient(90deg, #111 0 3px, transparent 3px 34px),                       /* posts */
                 repeating-linear-gradient(0deg, transparent 0 3px, #33383b 3px 4px, transparent 4px 5px);     /* wires */ }
+  .vitals[data-mode="active"] .v-k::before { content: ""; position: absolute; inset: 0; transform: translateX(-70px);
+    background: linear-gradient(90deg, transparent, var(--jy) 50%, transparent) 0 50% / 70px 100% no-repeat;
+    animation: jp-zap .8s linear infinite; }
   .v-s { order: 2; min-width: 74px; text-align: right; font: 700 10px var(--sans); letter-spacing: 1px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="alive"] .v-s, .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="alive"] .v-s::after { content: "10,000 V"; font-size: 10px; color: var(--ok); }
-  .vitals[data-mode="active"]::before { animation: jp-zap .8s linear infinite; }
   .vitals[data-mode="active"] .v-s { color: var(--jr); }
-  .vitals[data-mode="flat"]::before { opacity: .45; background: repeating-linear-gradient(90deg, #111 0 3px, transparent 3px 34px), repeating-linear-gradient(0deg, transparent 0 3px, var(--jr) 3px 4px, transparent 4px 5px); }
+  .vitals[data-mode="flat"] .v-k { opacity: .45; background: repeating-linear-gradient(90deg, #111 0 3px, transparent 3px 34px), repeating-linear-gradient(0deg, transparent 0 3px, var(--jr) 3px 4px, transparent 4px 5px); }
   .vitals[data-mode="flat"] .v-s::after { content: "FENCE DOWN"; font-size: 10px; color: var(--jr); animation: jp-blink 1s steps(1) infinite; }
 
   /* ---- controls: raised, and they go in when pressed ---- */
@@ -174,5 +178,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="jurassic"] .vitals::before, :root[data-theme="jurassic"] .pill::before { animation: none; }
+  :root[data-theme="jurassic"] .v-k::before, :root[data-theme="jurassic"] .pill::before { animation: none; }
 }

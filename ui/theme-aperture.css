@@ -4,7 +4,7 @@
    holding the resident model stands between an orange edge and a blue one. On each card a cube travels
    from the orange portal to the blue; faster while the model works, and the portals close when the server
    is down. The notices are in GLaDOS's voice. */
-@keyframes ap-cube { from { background-position: 0 50%, 0 50%, 100% 50%, 0 50%; } to { background-position: 100% 50%, 0 50%, 100% 50%, 0 50%; } }
+@keyframes ap-cube { from { transform: translateX(0); } to { transform: translateX(calc(100% - 7px)); } }
 @keyframes ap-blink { 50% { opacity: .35; } }
 
 :root[data-theme="aperture"] {
@@ -94,24 +94,31 @@
   .pill.parked { background: var(--rd); border-color: var(--rd); color: #fff; }
   .will { font: 700 10.5px var(--sign); letter-spacing: 1.5px; text-transform: uppercase; color: #fff; background: var(--rd); border-radius: 3px; padding: 3px 8px; }
 
-  /* thinking with portals: orange on the left, blue on the right, a cube in transit */
+  /* thinking with portals: orange on the left, blue on the right, a cube in transit. The track is .v-k, with the two
+     portals and the line painted on it and never changed; the cube is its ::after, as wide as the track with the cube
+     at its left end, and only that moves, by transform, so the browser's compositor does it alone (a moving
+     background-position was painted again by the page on every frame). The row's own ::before is the label. The track
+     is .v-k and not .v-win because the page makes .v-win anew whenever a reading changes the trace (setVitals in
+     app.js), and a cube on it would start again from the orange portal each time; .v-k stays as long as the card. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
-  .v-k::before { content: "PORTALS"; font: 700 9.5px var(--sign); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 18px;
+  .vitals::before { content: "PORTALS"; order: 0; font: 700 9.5px var(--sign); letter-spacing: 2px; color: var(--fg3); }
+  .v-k { position: relative; order: 1; flex: 1; height: 18px; overflow: hidden; font-size: 0;
     background:
-      linear-gradient(var(--ink), var(--ink)) 0 50% / 7px 7px no-repeat,                                              /* the cube */
       radial-gradient(ellipse 5px 9px at 5px 50%, transparent 0 55%, var(--or) 60% 100%, transparent 101%) 0 50% / 12px 18px no-repeat,
       radial-gradient(ellipse 5px 9px at 7px 50%, transparent 0 55%, var(--bl) 60% 100%, transparent 101%) 100% 50% / 12px 18px no-repeat,
-      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+      linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+  .v-k::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    background: linear-gradient(var(--ink), var(--ink)) 0 50% / 7px 7px no-repeat;                                    /* the cube */
     animation: ap-cube 3.2s linear infinite; }
   .v-s { order: 2; min-width: 66px; text-align: right; font: 700 9.5px var(--sign); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="alive"] .v-s { color: var(--ink); }
-  .vitals[data-mode="active"]::before { animation-duration: .7s; }
+  .vitals[data-mode="active"] .v-k::after { animation-duration: .7s; }
   .vitals[data-mode="active"] .v-s { color: var(--or); }
-  .vitals[data-mode="standby"]::before { animation: none; opacity: .5; }
-  .vitals[data-mode="flat"]::before { animation: none; background: linear-gradient(var(--line2), var(--line2)) 0 50% / 100% 1px no-repeat; }
+  .vitals[data-mode="standby"] .v-k { opacity: .5; }
+  .vitals[data-mode="standby"] .v-k::after { animation: none; }
+  .vitals[data-mode="flat"] .v-k { background: linear-gradient(var(--line2), var(--line2)) 0 50% / 100% 1px no-repeat; }
+  .vitals[data-mode="flat"] .v-k::after { display: none; }
   .vitals[data-mode="flat"] .v-s { color: var(--rd); }
 
   /* ---- controls ---- */
@@ -169,5 +176,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="aperture"] .vitals::before, :root[data-theme="aperture"] .pill.busy { animation: none; }
+  :root[data-theme="aperture"] .v-k::after, :root[data-theme="aperture"] .pill.busy { animation: none; }
 }

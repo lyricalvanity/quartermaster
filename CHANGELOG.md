@@ -282,6 +282,49 @@
   share them with, by its `tools/web.ps1`, which also writes the block of CSS at the foot of a theme's file
   (Hexen's is written that way; Blade Runner's was written by hand first and is left so). The agent and the
   container's web server serve `.webp` (and `.jpg`) under their own types, kept and checked like the fonts.
+- **Six more themes stand on drawn scenes**, made the same way, and in each the instrument that kept the page
+  redrawing now moves by transform or opacity alone:
+  - **WOPR**: the war room from a gallery at its back: the big board across eight panes of glass with missile
+    tracks that light segment by segment, rows of consoles, the machine's cabinet of lamps. The unit lamps
+    twinkled by sliding a mask; they are now sets of lamps shown and hidden.
+  - **The Grid**: a glass floor in perspective to a city of light, a column going up into a storm, light cycles
+    crossing. The theme's own tilted floor is gone (one floor, not two) and a card's light cycle runs by
+    transform.
+  - **LCARS**: an observation lounge at night, a planet's limb with the sun about to rise behind it, stars
+    drifting behind the window frames. The panels and both frames stay black glass; the room shows only in the
+    open ground. The running light on a working unit moves by transform.
+  - **Section 9**: a harbour city drawn only in lime line, hidden lines removed, with amber traffic running along
+    its streets and ghost lines leaping from node to node. A down card is veiled by a shade that breathes and is
+    no longer seen through.
+  - **Codec**: an arctic base at night as a light-amplifying scope shows it: a heliport in its ring of lamps, a
+    searchlight sweeping with its pool of light, snow. The signal meter fills by transform.
+  - **Precrime**: a domed chamber with a milky pool whose light moves on the walls, and a ball machine. The four
+    `backdrop-filter`s are gone and the panes are still frosted glass: each shows a picture of the scene already
+    blurred, fixed to the window where the sharp one is behind it, so nothing is blurred while the page runs
+    (what moves in the scene is not seen through a pane).
+  In all six a card whose server is down is shaded instead of faded, as in Hexen. The six add 5.3 MB of pictures.
+- A unit's **lit trace window is made anew** whenever its trace changes. It was refilled in place, so a theme
+  that slides the window one way and the trace inside it the other (Blade Runner, as released two entries up)
+  had the two fall out of step on any change of state that did not pass through "down": the lit stretch then
+  stood beside the wrong part of its trace.
+- **Five themes' instruments move by transform, with the look they had**: the Armored Core pair's energy
+  pulse, Aperture's cube, Jurassic Park's fence charge, OCP's meter light and the T-800's scanner were each a
+  background slid by `background-position`, which the page redraws on every frame; each is now a box of its own
+  on `.v-k`, slid by `transform` and cut off by its track. The T-800's eye no longer animates its shadow: two
+  rings of the same red fade over the steady glow. Compared with the old pages frame for frame, stopped at the
+  same moments, at 1920 and 3072 wide: identical but for sub-pixel edges (Aperture's cube now sits between
+  pixels while it moves; the eye is within 8 parts in 255 mid-pulse, checked in Chromium, Firefox 157 and Zen's
+  Gecko 160). Each runs straight through a change of a unit's speed, as before. The page's own work with every
+  instrument forced, in headless Chromium, per second: 60 to 90 ms before, 12 to 25 after.
+- Measured without a window, as the page's own work in a headless Chromium (script, style, layout and other
+  tasks, per second, over ten seconds, the machine otherwise idle): the plain theme 5.7 ms; Blade Runner 6.3,
+  Hexen 5.1, WOPR 5.7, The Grid 9.5, LCARS 4.9, Section 9 5.6, Codec 5.2, Precrime 5.2; every animation in
+  them changes only opacity, transform, translate or rotate. Cynosure is as it was (its residue is drawn by
+  script and its trace is a moving dash). GoldenEye, HAL 9000, MAGI, The Matrix, MU/TH/UR and Night City are as
+  they were too: their trace is a dash the browser lays along the line in screen pixels, and nothing simpler
+  moves the same way. Looked at in Chromium and Firefox 157 at 1080p, and in Chromium at
+  3072 by 1600 at 125%. Not run: a unit actually working in any of the six; a phone; the cost with a real window
+  on screen (only Blade Runner and Hexen were measured that way).
 
 ## 0.2.0 - 2026-11-07
 

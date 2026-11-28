@@ -96,23 +96,28 @@
   .pill.parked { background: var(--alert); border-color: var(--alert); color: #000; }
   .will { color: #000; background: var(--alert); font-weight: 700; padding: 3px 8px; }
 
-  /* system meter */
+  /* system meter. The bar is .v-k (its own word is hidden, and "SYS" stands before it on the row's ::before); the
+     light that runs along a working unit's bar is .v-k::after, slid by transform inside the bar's own clipped and
+     masked box, so nothing is drawn again while it runs. It is on .v-k and not on .v-win because the page makes
+     .v-win anew whenever a unit's speed changes, and the light would start again from the left each time.
+     The label's padding is the room the hidden word used to take beside "SYS": six letters of no size, each with
+     the page's .4px of letter-spacing, which a browser lays out as 154/64 px. Without it the bar starts 2px early. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
-  .v-k { order: 0; font-size: 0; }
-  .v-k::before { content: "SYS"; font: 700 10.5px var(--mono); letter-spacing: 1px; color: var(--steel); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 9px;
-    background: linear-gradient(90deg, transparent, #fff 50%, transparent) -70px 0 / 70px 100% no-repeat,
-                linear-gradient(var(--hud), var(--hud)) 0 0 / var(--lv, 100%) 100% no-repeat, #05080b;
+  .vitals::before { content: "SYS"; order: 0; padding-right: 2.40625px; font: 700 10.5px var(--mono); letter-spacing: 1px; color: var(--steel); }
+  .v-k { order: 1; flex: 1; position: relative; height: 9px; overflow: hidden; font-size: 0;
+    background: linear-gradient(var(--hud), var(--hud)) 0 0 / var(--lv, 100%) 100% no-repeat, #05080b;
     -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
             mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); }
   .v-s { order: 2; min-width: 70px; text-align: right; font: 700 10.5px var(--mono); letter-spacing: 1px; color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="flat"] { --lv: 0%; }
-  .vitals[data-mode="flat"]::before { background: var(--alert); opacity: .45; }
+  .vitals[data-mode="flat"] .v-k { background: var(--alert); opacity: .45; }
   .vitals[data-mode="flat"] .v-s { color: var(--alert); }
   .vitals[data-mode="standby"] { --lv: 30%; }
   .vitals[data-mode="alive"] .v-s { color: var(--hud); }
-  .vitals[data-mode="active"]::before { animation: oc-scan 1s linear infinite; }
+  .vitals[data-mode="active"] .v-k::after { content: ""; position: absolute; inset: 0; transform: translateX(-70px);
+    background: linear-gradient(90deg, transparent, #fff 50%, transparent) 0 0 / 70px 100% no-repeat;
+    animation: oc-scan 1s linear infinite; }
   .vitals[data-mode="active"] .v-s { color: #fff; }
 
   /* ---- controls ---- */
@@ -162,10 +167,10 @@
   .bootscreen pre { margin: 0; min-height: 340px; font: 700 min(15px, 3.1vw)/1.7 var(--mono); letter-spacing: 1px; color: var(--hud); text-shadow: 0 0 8px rgba(43,255,106,.5); }
   .bootscreen pre::after { content: "\2588"; animation: oc-blink .8s steps(1) infinite; }
 }
-@keyframes oc-scan { from { background-position: -70px 0, 0 0; } to { background-position: calc(100% + 70px) 0, 0 0; } }
+@keyframes oc-scan { from { transform: translateX(-70px); } to { transform: translateX(100%); } }
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="ocp"] body::before,
   :root[data-theme="ocp"] .pill.busy,
-  :root[data-theme="ocp"] .vitals[data-mode="active"]::before { animation: none; }
+  :root[data-theme="ocp"] .vitals[data-mode="active"] .v-k::after { animation: none; }
 }

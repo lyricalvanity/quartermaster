@@ -1,8 +1,19 @@
 /* Precrime, after the interface in Minority Report (2002). Glass: translucent rounded panes with a soft cold
    edge, thin light type with wide tracking, hairlines instead of bars. Status is a ball, as in the film: pale
    wood when a unit is ready, red while it is working, an empty ring when it is down. Each card has a
-   scrub line; the cursor on it runs back and forth while the model works. */
-@keyframes pc-scrub { from { background-position: 0 50%, 0 50%; } to { background-position: 100% 50%, 0 50%; } }
+   scrub line; the cursor on it runs back and forth while the model works.
+   Behind the page is the temple, #scene at the foot of this file: a drawing made for this theme (not a still).
+   A round chamber under a ribbed dome, seen from a balcony: a pool of milky water, its light going over the
+   dome and the walls, a wall of glass with the analysis floor and its great screen beyond, and by the rail the
+   machine that sends a wooden ball down a pipe of glass now and then (and, rarely, a red one).
+   The panes are frosted glass, and nothing is blurred while the page runs. img/precrime/frost.webp is the whole
+   ground blurred once, when the scene was built, and every pane has it as a background fixed to the window at
+   exactly the scene's place and size (--frost), under its own tint (--smoke). So a pane shows the blurred scene
+   where the sharp one is behind it, and costs what any picture costs; a backdrop-filter over a scene with
+   anything moving in it is worked out again on every frame. The price: what moves in the scene is not seen
+   through a pane. Whatever moves on the page changes only its place or its opacity, so the browser's compositor
+   does all of it. */
+@keyframes pc-scrub { to { transform: translateX(100%); } }
 @keyframes pc-pulse { 50% { opacity: .45; } }
 
 :root[data-theme="precrime"] {
@@ -13,23 +24,24 @@
   --ok: #c9f3ff; --warn: #f0d9a0; --bad: #ff7a6a; --busy: #fff; --idle: #7c9fb8;
   --mono: Consolas, "Lucida Console", monospace;
   --sans: "Segoe UI", Tahoma, sans-serif;
+  /* the scene through frosted glass. The scene is 240vh by 100vh and stands in the middle of the window; so does
+     this, whatever the pane that shows it and wherever that pane has been scrolled to. Lengths, not percentages:
+     they are counted from the window's own left edge, as the scene's are. */
+  --frost: url("img/precrime/frost.webp") calc(50vw - 120vh) 0 / 240vh 100vh no-repeat fixed;
+  /* the glass is smoked: over the pool the scene is nearly white, and the type is white and thin (it has a dark
+     edge of its own on the panes, for the same reason) */
+  --smoke: linear-gradient(rgba(7,19,31,.36), rgba(7,19,31,.36));
   scrollbar-color: var(--line2) transparent;
 
-  body { font-weight: 300; font-size: 13.5px; letter-spacing: .2px;
-    background:
-      radial-gradient(ellipse at 18% 8%, rgba(150,215,255,.20), transparent 42%),
-      radial-gradient(ellipse at 88% 78%, rgba(120,170,255,.13), transparent 46%),
-      linear-gradient(160deg, #0c1c2b, #050b12 70%);
-    background-attachment: fixed; }
+  body { font-weight: 300; font-size: 13.5px; letter-spacing: .2px; }
   ::selection { background: rgba(143,220,255,.45); color: #fff; }
 
   /* ---- header ---- */
-  header { background: linear-gradient(rgba(190,230,255,.10), rgba(190,230,255,.03)); border-bottom: 1px solid var(--line2); backdrop-filter: blur(8px); }
-  .mark { border: 0; border-radius: 0; width: 34px; height: 14px;                                    /* the three precogs */
-    background: radial-gradient(circle at 5px 50%, var(--ice) 0 3.5px, transparent 4.5px),
-                radial-gradient(circle at 17px 50%, var(--ice) 0 3.5px, transparent 4.5px),
-                radial-gradient(circle at 29px 50%, var(--ice) 0 3.5px, transparent 4.5px);
-    filter: drop-shadow(0 0 5px var(--cy)); }
+  header { background: linear-gradient(rgba(190,230,255,.10), rgba(190,230,255,.03)), var(--smoke), var(--frost); border-bottom: 1px solid var(--line2); }
+  .mark { border: 0; border-radius: 0; width: 42px; height: 22px;                                    /* the three precogs; each has its glow drawn in, not filtered on */
+    background: radial-gradient(circle at 9px 50%, var(--ice) 0 3.5px, rgba(143,220,255,.5) 4.6px, rgba(143,220,255,0) 9px),
+                radial-gradient(circle at 21px 50%, var(--ice) 0 3.5px, rgba(143,220,255,.5) 4.6px, rgba(143,220,255,0) 9px),
+                radial-gradient(circle at 33px 50%, var(--ice) 0 3.5px, rgba(143,220,255,.5) 4.6px, rgba(143,220,255,0) 9px); }
   .mark::after { display: none; }
   .title { font-weight: 200; font-size: 17px; letter-spacing: 5px; text-transform: uppercase; color: #fff; white-space: nowrap; }
   .sub { font-family: var(--sans); color: var(--fg3); text-transform: uppercase; letter-spacing: 1.5px; font-size: 10px; }
@@ -53,21 +65,30 @@
   .conn.on { color: var(--cy); }
   .hdr-actions .btn { white-space: nowrap; }
 
-  /* ---- sections ---- */
-  h2 { display: flex; align-items: center; gap: 14px; font-weight: 300; font-size: 12px; letter-spacing: 6px; color: var(--ice); margin: 18px 0 12px; }
+  /* ---- sections. A band's heading and its small print stand on the scene itself: a dark edge keeps them read ---- */
+  h2 { display: flex; align-items: center; gap: 14px; font-weight: 300; font-size: 12px; letter-spacing: 6px; color: var(--ice); margin: 18px 0 12px;
+    text-shadow: 0 0 2px #02080e, 0 0 5px #02080e, 0 0 10px #02080e; }
   h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line2), transparent); }
+  .band-tools { color: var(--fg2); text-shadow: 0 0 2px #02080e, 0 0 5px #02080e, 0 0 10px #02080e; }
 
-  /* ---- glass ---- */
-  .card, .panel, .preset, .modal-box { border-radius: 16px; border: 1px solid var(--edge); backdrop-filter: blur(7px);
-    background: linear-gradient(135deg, rgba(190,230,255,.13), rgba(120,180,240,.05));
+  /* ---- glass: a tint, the smoke, and the scene blurred, in that order from the top ---- */
+  .card, .panel, .preset, .modal-box { border-radius: 16px; border: 1px solid var(--edge);
+    background: linear-gradient(135deg, rgba(190,230,255,.13), rgba(120,180,240,.05)), var(--smoke), var(--frost);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 14px 44px -20px rgba(120,200,255,.55); }
+  .card, .panel, .preset, .client, header { text-shadow: 0 0 3px rgba(2,8,14,.7), 0 1px 1px rgba(2,8,14,.5); }
+  /* smaller panes of the same glass: a client's chip, the notice of a newer Quartermaster (it keeps its own edge), a band's menu (darker: it lies over cards) */
+  .client, .self-bar { background: linear-gradient(135deg, rgba(190,230,255,.10), rgba(120,180,240,.04)), var(--smoke), var(--frost); }
+  .client, .menu { border-color: var(--edge); }
+  .menu { background: linear-gradient(rgba(10,26,40,.86), rgba(10,26,40,.86)), var(--frost); }
   .card { padding: 14px 18px; }
   .card::before { left: 20px; right: 20px; top: 0; bottom: auto; width: auto; height: 1px; border-radius: 0;
     background: linear-gradient(90deg, transparent, var(--accent), transparent); }
   .card.resident { border-color: rgba(255,255,255,.75); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 34px -8px var(--cy);
-    background: linear-gradient(135deg, rgba(210,240,255,.22), rgba(140,200,255,.09)); }
+    background: linear-gradient(135deg, rgba(210,240,255,.22), rgba(140,200,255,.09)), var(--smoke), var(--frost); }
   .card.will-unload { border-color: var(--bad); }
-  .card.down { opacity: .7; }
+  /* a unit whose server is down is glass with the light gone out of it; faded, it let the sharp scene through its words */
+  .card.down { opacity: 1; }
+  .card.down::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: rgba(3,9,15,.24); }
   .c-name { font-weight: 300; font-size: 18px; letter-spacing: 1.5px; color: #fff; }
   .c-model { color: var(--fg2); }
   .c-source { font-family: var(--mono); color: var(--fg3); }
@@ -89,21 +110,27 @@
   .pill.parked { color: var(--bad); }
   .will { font-family: var(--sans); letter-spacing: 2px; text-transform: uppercase; color: var(--bad); background: #0a1622; border-radius: 999px; padding: 2px 10px; }
 
-  /* scrub line */
+  /* The scrub line. The track is .v-win, a hairline across its middle; the cursor is the bead at the left end of
+     its ::before, which is as wide as the track less the bead, so that moved by its own width (a transform, which
+     the compositor runs alone) the bead stands at the track's right end. The track clips it. The page makes a new
+     .v-win when a unit changes state, so the cursor begins again from the left. The traces are not shown. */
   .vitals { display: flex; align-items: center; gap: 10px; }
   .vitals svg { display: none; }
   .v-k { order: 0; font-size: 0; }
   .v-k::before { content: "Prevision"; font: 400 9px var(--sans); letter-spacing: 2.5px; text-transform: uppercase; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 16px;
-    background: radial-gradient(circle, #fff 0 2px, rgba(143,220,255,.7) 3px, transparent 7px) 0 50% / 16px 16px no-repeat,
-                linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat;
+  .v-win { display: block; order: 1; flex: 1; position: relative; height: 16px; overflow: hidden;
+    background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat; }
+  .v-win::before { content: ""; position: absolute; left: 0; right: 16px; top: 0; bottom: 0;
+    background: radial-gradient(circle, #fff 0 2px, rgba(143,220,255,.7) 3px, transparent 7px) 0 50% / 16px 16px no-repeat;
     animation: pc-scrub 4.5s ease-in-out infinite alternate; }
   .v-s { order: 2; min-width: 62px; text-align: right; font: 400 9px var(--sans); letter-spacing: 2px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
-  .vitals[data-mode="flat"]::before { animation: none; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+  .vitals[data-mode="flat"] .v-win { background-image: linear-gradient(var(--line), var(--line)); }
+  .vitals[data-mode="flat"] .v-win::before { display: none; }
   .vitals[data-mode="flat"] .v-s { color: var(--bad); }
-  .vitals[data-mode="standby"]::before { animation: none; opacity: .55; }
+  .vitals[data-mode="standby"] .v-win { opacity: .55; }
+  .vitals[data-mode="standby"] .v-win::before { animation: none; }
   .vitals[data-mode="alive"] .v-s { color: var(--ice); }
-  .vitals[data-mode="active"]::before { animation-duration: .9s; }
+  .vitals[data-mode="active"] .v-win::before { animation-duration: .9s; }
   .vitals[data-mode="active"] .v-s { color: #fff; }
 
   /* ---- controls ---- */
@@ -132,16 +159,18 @@
   .kpi .u { font-family: var(--sans); color: var(--fg3); }
   .reqs th { font-family: var(--sans); font-weight: 400; letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); border-bottom-color: var(--line2); }
   .history .failed { color: #fff; background: var(--ball); border-radius: 999px; padding: 0 7px; }
-  .warn { background: rgba(192,57,43,.14); border: 1px solid rgba(255,122,106,.55); border-radius: 999px; color: #ffd9d3; font-family: var(--sans); padding: 6px 16px; }
+  .warn { background: linear-gradient(rgba(192,57,43,.2), rgba(192,57,43,.2)), var(--smoke), var(--frost); border: 1px solid rgba(255,122,106,.55); border-radius: 999px; color: #ffd9d3; font-family: var(--sans); padding: 6px 16px; }
   .warn::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 9px; vertical-align: -1.5px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #ffa898, var(--ball) 55%, #58100a); box-shadow: 0 0 10px rgba(255,80,60,.8); }
-  .modal { background: rgba(3,8,14,.62); backdrop-filter: blur(5px); }
-  .modal-box { background: linear-gradient(135deg, rgba(40,70,100,.82), rgba(14,30,48,.86)); }
+  /* a dialog stands in front of everything on a darker pane of the same glass; the page behind it is dimmed, not blurred */
+  .modal { background: rgba(3,8,14,.74); }
+  .modal-box { background: linear-gradient(135deg, rgba(40,70,100,.80), rgba(14,30,48,.86)), var(--frost); }
   .modal-box.small { padding: 20px 24px; }
   .m-head { font-weight: 300; font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #fff; }
   #confirm-text { color: var(--fg); font-size: 14.5px; }
   #log-body { background: rgba(0,8,16,.55); border-color: var(--line2); border-radius: 12px; color: var(--fg2); }
-  .toast { border-radius: 999px; background: rgba(30,56,82,.88); border-color: var(--edge); color: #fff; font-family: var(--sans); padding: 8px 20px; backdrop-filter: blur(6px); }
+  /* the toasts' holder is moved by a transform, and a fixed background does not stay fixed inside one: plain smoked glass */
+  .toast { border-radius: 999px; background: rgba(24,46,68,.96); border-color: var(--edge); color: #fff; font-family: var(--sans); padding: 8px 20px; }
   .toast.ok { border-color: var(--cy); }
   .toast.bad { border-color: var(--bad); color: #ffd9d3; }
 
@@ -153,6 +182,55 @@
   .bootscreen .boot-h { font-weight: 200; font-size: min(52px, 10vw); letter-spacing: min(18px, 2.6vw); color: #fff; text-shadow: 0 0 24px var(--cy); }
 }
 
+/* nothing moves: every cursor stands at the left end of its line, and what the base style would pulse holds still too.
+   !important: the rules above are the more specific */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="precrime"] .vitals::before { animation: none; }
+  :root[data-theme="precrime"] .v-win::before,
+  :root[data-theme="precrime"] .pill,
+  :root[data-theme="precrime"] .pill::before,
+  :root[data-theme="precrime"] .stepper li.running .dot { animation: none !important; }
 }
+
+/* ==== scene (precrime): begin. The backdrop: one picture and 15 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-precrime-1 { 0%, 100% { opacity: 1 } 33.333%, 66.667% { opacity: 0 } }
+@keyframes scene-precrime-2 { 0%, 66.667%, 100% { opacity: 0 } 33.333% { opacity: 1 } }
+@keyframes scene-precrime-3 { 0%, 33.333%, 100% { opacity: 0 } 66.667% { opacity: 1 } }
+@keyframes scene-precrime-4 { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
+@keyframes scene-precrime-5 { 0%, 100% { opacity: 0 } 50% { opacity: 1 } }
+@keyframes scene-precrime-6 { 0%, 49%, 100% { opacity: 0.12 } 7%, 41% { opacity: 1 } }
+@keyframes scene-precrime-7 { 0%, 44%, 95%, 100% { opacity: 0.15 } 51%, 87% { opacity: 1 } }
+@keyframes scene-precrime-8 { 0%, 100% { translate: -29vh 0 } 17%, 24% { translate: -6vh 0 } 43%, 49% { translate: 29vh 0 } 64%, 73% { translate: 11vh 0 } }
+@keyframes scene-precrime-9 { 0%, 4.458%, 26.145%, 100% { opacity: 0 } 4.699%, 25.904% { opacity: 1 } }
+@keyframes scene-precrime-10 { 0%, 4.819%, 26.807%, 100% { translate: 0 0 } 5.904%, 6.205% { translate: 9.4vh 4.2vh } 7.952%, 8.253% { translate: -9.4vh 11.4vh } 10%, 10.301% { translate: 9.4vh 18.6vh } 11.747% { translate: -0.16vh 21.24vh } 13.193% { translate: -17.368vh 25.992vh } 14.398%, 25.301% { translate: -38.4vh 31.8vh } 25.627% { translate: -38.4vh 35.976vh } 25.843%, 26.747% { translate: -38.4vh 43.4vh } }
+@keyframes scene-precrime-11 { 0%, 13.614%, 19.036%, 100% { opacity: 0 } 13.675%, 18.976% { opacity: 1 } }
+@keyframes scene-precrime-12 { 0%, 13.705%, 19.202%, 100% { translate: 0 0 } 13.976%, 14.051% { translate: 9.4vh 4.2vh } 14.488%, 14.563% { translate: -9.4vh 11.4vh } 15%, 15.075% { translate: 9.4vh 18.6vh } 15.437% { translate: -0.16vh 21.24vh } 15.798% { translate: -17.368vh 25.992vh } 16.099%, 18.825% { translate: -38.4vh 31.8vh } 18.907% { translate: -38.4vh 35.976vh } 18.961%, 19.187% { translate: -38.4vh 43.4vh } }
+:root[data-theme="precrime"] { background: rgb(0, 0, 0); }
+:root[data-theme="precrime"] body { background: transparent; }
+:root[data-theme="precrime"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/precrime/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="precrime"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="precrime"] #scene i:nth-child(1) { left: calc(50vw - 96vh); top: 0; width: 192vh; height: 68vh; background-image: url("img/precrime/caust0.webp"); opacity: 1; animation: scene-precrime-1 27s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(2) { left: calc(50vw - 96vh); top: 0; width: 192vh; height: 68vh; background-image: url("img/precrime/caust1.webp"); opacity: 0; animation: scene-precrime-2 27s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(3) { left: calc(50vw - 96vh); top: 0; width: 192vh; height: 68vh; background-image: url("img/precrime/caust2.webp"); opacity: 0; animation: scene-precrime-3 27s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(4) { left: calc(50vw - 51vh); top: 60vh; width: 102vh; height: 38vh; background-image: url("img/precrime/shim0.webp"); opacity: 1; animation: scene-precrime-4 13s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(5) { left: calc(50vw - 51vh); top: 60vh; width: 102vh; height: 38vh; background-image: url("img/precrime/shim1.webp"); opacity: 0; animation: scene-precrime-5 13s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(6) { left: calc(50vw - 36vh); top: 38vh; width: 72vh; height: 18vh; background-image: url("img/precrime/panes0.webp"); opacity: 0.12; animation: scene-precrime-6 19s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(7) { left: calc(50vw - 36vh); top: 38vh; width: 72vh; height: 18vh; background-image: url("img/precrime/panes1.webp"); opacity: 0.15; animation: scene-precrime-7 23s ease-in-out infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(8) { left: calc(50vw - 1.2vh); top: 39.1vh; width: 2.4vh; height: 15vh; background-image: url("img/precrime/scrub.webp"); animation: scene-precrime-8 31s linear infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(9) { left: calc(50vw + 69.3vh); top: 41.7vh; width: 3vh; height: 3vh; background-image: url("img/precrime/ball.webp"); opacity: 0; animation: scene-precrime-9 83s linear infinite, scene-precrime-10 83s linear infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(10) { left: calc(50vw + 69.3vh); top: 41.7vh; width: 3vh; height: 3vh; background-image: url("img/precrime/ballred.webp"); opacity: 0; animation: scene-precrime-11 332s linear infinite, scene-precrime-12 332s linear infinite; }
+:root[data-theme="precrime"] #scene i:nth-child(11) { left: calc(50vw + 68.5vh); top: 40.9vh; width: 4.6vh; height: 4.6vh; background-image: url("img/precrime/drum.webp"); }
+:root[data-theme="precrime"] #scene i:nth-child(12) { left: calc(50vw + 77.9vh); top: 45.1vh; width: 4.6vh; height: 4.6vh; background-image: url("img/precrime/drum.webp"); }
+:root[data-theme="precrime"] #scene i:nth-child(13) { left: calc(50vw + 59.1vh); top: 52.3vh; width: 4.6vh; height: 4.6vh; background-image: url("img/precrime/drum.webp"); }
+:root[data-theme="precrime"] #scene i:nth-child(14) { left: calc(50vw + 77.9vh); top: 59.5vh; width: 4.6vh; height: 4.6vh; background-image: url("img/precrime/drum.webp"); }
+:root[data-theme="precrime"] #scene i:nth-child(15) { left: calc(50vw + 27.4vh); top: 82vh; width: 10vh; height: 7.6vh; background-image: url("img/precrime/casket.webp"); }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="precrime"] #scene { background-image: url("img/precrime/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="precrime"] #scene i { animation: none !important; }
+  :root[data-theme="precrime"] #scene i:nth-child(8), :root[data-theme="precrime"] #scene i:nth-child(9), :root[data-theme="precrime"] #scene i:nth-child(10) { display: none; }
+}
+/* ==== scene (precrime): end ==== */

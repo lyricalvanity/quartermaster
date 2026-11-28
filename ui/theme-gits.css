@@ -2,14 +2,18 @@
    anything alive and working, light condensed type, the numerals of the title sequence for every figure.
    Sections sit in Japanese corner brackets. A server is a shell and the model in it is a ghost: each card
    shows the ghost line between them, flowing while the model works and cut when the server is down.
-   A server that is down wears thermo-optic camouflage. Kanji are CSS escapes so the file stays ASCII. */
-@keyframes gs-flow { to { background-position: 28px 50%; } }
+   A server that is down wears thermo-optic camouflage. Kanji are CSS escapes so the file stays ASCII.
+   The map and the city on it are #scene, at the foot of this file: a harbour city drawn as the net sees it (a
+   drawing made for this theme, not a still), one picture with its traffic, its lamps and its ghost lines laid
+   over it as small ones. Nothing here or there moves except by transform or opacity, so the browser's compositor
+   does all of it and the page draws nothing while the city runs. */
+@keyframes gs-flow { to { transform: translateX(28px); } }
 @keyframes gs-blink { 50% { opacity: .3; } }
-@keyframes gs-camo { 50% { opacity: .34; } }
+@keyframes gs-camo { 50% { opacity: 1; } }
 
 :root[data-theme="gits"] {
   --lm: #B8FF3A; --lm2: #7FBF1E; --lm3: #4f7d12; --am: #FFA028; --wh: #F0FFE0; --rd: #FF4530;
-  --bg: #010300; --bg2: rgba(8,18,2,.86); --bg3: #0c1a04; --line: #24400a; --line2: #4f7d12;
+  --bg: #010300; --bg2: rgba(4,10,1,.92); --bg3: #0c1a04; --line: #24400a; --line2: #4f7d12;
   --fg: #B8FF3A; --fg2: #7FBF1E; --fg3: #56831a;
   --e1: #B8FF3A; --e2: #B8FF3A; --e3: #B8FF3A; --e0: #56831a;
   --ok: #B8FF3A; --warn: #FFA028; --bad: #FF4530; --busy: #FFA028; --idle: #7FBF1E;
@@ -19,16 +23,7 @@
   --kanji: "Yu Gothic UI", "Yu Gothic", "MS Gothic", "Meiryo", sans-serif;
   scrollbar-color: var(--line2) #000;
 
-  body { font-stretch: 80%; font-weight: 300; font-size: 14.5px; letter-spacing: .4px;
-    background:
-      radial-gradient(circle at 62% 46%, transparent 0 139px, rgba(184,255,58,.08) 140px 141px, transparent 142px 279px, rgba(184,255,58,.06) 280px 281px,
-        transparent 282px 419px, rgba(184,255,58,.05) 420px 421px, transparent 422px),
-      repeating-linear-gradient(0deg, rgba(184,255,58,.10) 0 1px, transparent 1px 120px),
-      repeating-linear-gradient(90deg, rgba(184,255,58,.10) 0 1px, transparent 1px 120px),
-      repeating-linear-gradient(0deg, rgba(184,255,58,.035) 0 1px, transparent 1px 24px),
-      repeating-linear-gradient(90deg, rgba(184,255,58,.035) 0 1px, transparent 1px 24px),
-      var(--bg);
-    background-attachment: fixed; }
+  body { font-stretch: 80%; font-weight: 300; font-size: 14.5px; letter-spacing: .4px; }      /* the map grid and its rings are in the scene */
   ::selection { background: var(--lm); color: #000; }
 
   /* ---- header ---- */
@@ -60,7 +55,9 @@
   .hdr-actions .btn { white-space: nowrap; }
 
   /* ---- sections in corner brackets ---- */
-  h2 { display: flex; align-items: center; gap: 6px; margin: 18px 0 10px; font-weight: 300; font-size: 15px; letter-spacing: 5px; color: var(--wh); }
+  h2 { display: flex; align-items: center; gap: 6px; margin: 18px 0 10px; font-weight: 300; font-size: 15px; letter-spacing: 5px; color: var(--wh);
+    text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000, 0 0 14px #000; }      /* a heading stands on the city itself: a dark edge keeps it read */
+  .band-tools { color: var(--fg2); background: rgba(0,0,0,.72); padding: 2px 0 2px 8px; }      /* and the small print beside it has a plate of its own */
   h2::before { content: "\300C"; font-family: var(--kanji); color: var(--am); letter-spacing: 0; }
   h2::after { content: "\300D"; font-family: var(--kanji); color: var(--am); letter-spacing: 0; }
 
@@ -70,10 +67,13 @@
   .card::before { display: none; }
   .card { padding: 13px 15px 12px 17px; }
   .card.resident { border-color: var(--am); box-shadow: 0 0 20px -8px var(--am);
-    background: linear-gradient(135deg, var(--am) 0 7px, transparent 7.5px) 0 0 / 14px 14px no-repeat, rgba(26,14,0,.88); }
+    background: linear-gradient(135deg, var(--am) 0 7px, transparent 7.5px) 0 0 / 14px 14px no-repeat, rgba(20,11,0,.93); }
   .card.will-unload { border-color: var(--rd); }
-  .card.down { opacity: .55; border-style: dashed; animation: gs-camo 5s ease-in-out infinite; }       /* thermo-optic camouflage */
-  .card.down:hover { opacity: 1; animation: none; }
+  /* thermo-optic camouflage: a shell that is down fades from sight and comes back. What fades is a shade laid over the
+     card, which thickens and thins; the card under it stays as solid as the rest, so the city never comes through its words */
+  .card.down { opacity: 1; border-style: dashed; }
+  .card.down::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(1,3,0,.66); opacity: .6; animation: gs-camo 5s ease-in-out infinite; }
+  .card.down:hover::after { display: none; }
   .c-name { font-weight: 300; font-size: 20px; letter-spacing: 2px; text-transform: uppercase; color: var(--wh); }
   .card.resident .c-name::after { content: "//  PROJECT 2501"; display: inline-block; margin-left: 10px; white-space: nowrap; font-size: 11px; letter-spacing: 2px; color: var(--am); }
   .c-model { color: var(--fg); text-transform: uppercase; }
@@ -91,21 +91,25 @@
   .pill.parked { color: var(--rd); border-bottom-color: var(--rd); }
   .will { font: 400 11px var(--sans); font-stretch: 80%; letter-spacing: 3px; text-transform: uppercase; color: var(--rd); background: #000; }
 
-  /* the ghost line: shell on the left, ghost on the right, data running between them */
+  /* the ghost line: shell on the left, ghost on the right, data running between them. The line is .v-win, a window
+     on a strip of dashes (its ::before) that is two dashes longer than the window: the strip slides along by those
+     two dashes and begins again, which is a transform and nothing the page has to draw. */
   .vitals { display: flex; align-items: center; gap: 8px; }
   .vitals svg { display: none; }
   .v-k { order: 0; font-size: 0; }
   .v-k::before { content: "SHELL"; font: 400 10px var(--sans); font-stretch: 80%; letter-spacing: 3px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; flex: 1; height: 9px;
-    background: repeating-linear-gradient(90deg, var(--lm) 0 8px, transparent 8px 14px) 0 50% / 100% 1px no-repeat; }
+  .v-win { display: block; order: 1; flex: 1; position: relative; height: 9px; overflow: hidden; }
+  .v-win::before { content: ""; position: absolute; left: -28px; right: 0; top: 4px; height: 1px;
+    background: repeating-linear-gradient(90deg, var(--lm) 0 8px, transparent 8px 14px); }
   .v-s { order: 2; min-width: 70px; text-align: right; font: 400 10px var(--sans); font-stretch: 80%; letter-spacing: 3px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
-  .vitals[data-mode="standby"]::before { opacity: .4; }
-  .vitals[data-mode="alive"]::before { animation: gs-flow 2.4s linear infinite; }
+  .vitals[data-mode="standby"] .v-win { opacity: .4; }
+  .vitals[data-mode="alive"] .v-win::before { animation: gs-flow 2.4s linear infinite; }
   .vitals[data-mode="alive"] .v-s { color: var(--lm); }
-  .vitals[data-mode="active"]::before { animation: gs-flow .45s linear infinite; height: 9px;
-    background: repeating-linear-gradient(90deg, var(--am) 0 8px, transparent 8px 14px) 0 50% / 100% 2px no-repeat; }
+  .vitals[data-mode="active"] .v-win::before { top: 3.5px; height: 2px; animation: gs-flow .45s linear infinite;
+    background: repeating-linear-gradient(90deg, var(--am) 0 8px, transparent 8px 14px); }
   .vitals[data-mode="active"] .v-s { color: var(--am); }
-  .vitals[data-mode="flat"]::before { background: linear-gradient(90deg, var(--rd) 0 30%, transparent 30% 70%, var(--rd) 70%) 0 50% / 100% 1px no-repeat; opacity: .8; }
+  .vitals[data-mode="flat"] .v-win { opacity: .8; }
+  .vitals[data-mode="flat"] .v-win::before { left: 0; background: linear-gradient(90deg, var(--rd) 0 30%, transparent 30% 70%, var(--rd) 70%); }
   .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="flat"] .v-s::after { content: "SEVERED"; font-size: 10px; color: var(--rd); }
 
@@ -165,6 +169,85 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="gits"] .card.down, :root[data-theme="gits"] .pill.busy,
-  :root[data-theme="gits"] .vitals::before { animation: none; }
+  :root[data-theme="gits"] .card.down::after,
+  :root[data-theme="gits"] .pill.busy,
+  :root[data-theme="gits"] .v-win::before,
+  :root[data-theme="gits"] .bootscreen pre::after { animation: none !important; }
 }
+
+/* ==== scene (gits): begin. The backdrop: one picture and 25 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-gits-1 { 0%, 2%, 92%, 100% { opacity: 0 } 5.6% { opacity: 1 } 65% { opacity: 0.75 } }
+@keyframes scene-gits-2 { 0%, 1.98%, 92%, 100% { translate: -93.63vh -117.023vh } 2%, 2% { translate: 0 0 } 8.429% { translate: -20.22vh -25.272vh } 14.857% { translate: -34.994vh -43.737vh } 21.286% { translate: -46.26vh -57.818vh } 27.714% { translate: -55.135vh -68.911vh } 34.143% { translate: -62.308vh -77.876vh } 40.571% { translate: -68.225vh -85.271vh } 47% { translate: -73.19vh -91.476vh } 53.429% { translate: -77.415vh -96.757vh } 59.857% { translate: -81.054vh -101.305vh } 66.286% { translate: -84.221vh -105.264vh } 72.714% { translate: -87.003vh -108.741vh } 79.143% { translate: -89.466vh -111.818vh } 85.571% { translate: -91.661vh -114.562vh } }
+@keyframes scene-gits-3 { 0%, 100% { opacity: 0.8 } 11.6% { opacity: 0.75 } 38%, 50% { opacity: 0 } 53.52% { opacity: 1 } }
+@keyframes scene-gits-4 { 0%, 100% { translate: -77.223vh -96.517vh } 0.286% { translate: -77.415vh -96.757vh } 6.571% { translate: -81.054vh -101.305vh } 12.857% { translate: -84.221vh -105.264vh } 19.143% { translate: -87.003vh -108.741vh } 25.429% { translate: -89.466vh -111.818vh } 31.714% { translate: -91.661vh -114.562vh } 38%, 49.98% { translate: -93.63vh -117.023vh } 50%, 50% { translate: 0 0 } 56.286% { translate: -20.22vh -25.272vh } 62.571% { translate: -34.994vh -43.737vh } 68.857% { translate: -46.26vh -57.818vh } 75.143% { translate: -55.135vh -68.911vh } 81.429% { translate: -62.308vh -77.876vh } 87.714% { translate: -68.225vh -85.271vh } 94% { translate: -73.19vh -91.476vh } }
+@keyframes scene-gits-5 { 0%, 9.8%, 49.5%, 100% { opacity: 1 } 17%, 27% { opacity: 0 } }
+@keyframes scene-gits-6 { 0%, 100% { translate: 52.781vh 63.761vh } 4.143% { translate: 60.218vh 72.745vh } 10.571% { translate: 75.327vh 90.997vh } 17%, 26.98% { translate: 95.966vh 115.93vh } 27%, 27% { translate: 0 0 } 33.429% { translate: 2.029vh 2.451vh } 39.857% { translate: 4.29vh 5.182vh } 46.286% { translate: 6.825vh 8.245vh } 52.714% { translate: 9.689vh 11.704vh } 59.143% { translate: 12.948vh 15.642vh } 65.571% { translate: 16.692vh 20.165vh } 72% { translate: 21.036vh 25.413vh } 78.429% { translate: 26.139vh 31.576vh } 84.857% { translate: 32.216vh 38.918vh } 91.286% { translate: 39.578vh 47.811vh } 97.714% { translate: 48.678vh 58.805vh } }
+@keyframes scene-gits-7 { 0%, 53.8%, 93.5%, 100% { opacity: 1 } 61%, 71% { opacity: 0 } }
+@keyframes scene-gits-8 { 0%, 100% { translate: 11.355vh 13.717vh } 3.143% { translate: 12.948vh 15.642vh } 9.571% { translate: 16.692vh 20.165vh } 16% { translate: 21.036vh 25.413vh } 22.429% { translate: 26.139vh 31.576vh } 28.857% { translate: 32.216vh 38.918vh } 35.286% { translate: 39.578vh 47.811vh } 41.714% { translate: 48.678vh 58.805vh } 48.143% { translate: 60.218vh 72.745vh } 54.571% { translate: 75.327vh 90.997vh } 61%, 70.98% { translate: 95.966vh 115.93vh } 71%, 71% { translate: 0 0 } 77.429% { translate: 2.029vh 2.451vh } 83.857% { translate: 4.29vh 5.182vh } 90.286% { translate: 6.825vh 8.245vh } 96.714% { translate: 9.689vh 11.704vh } }
+@keyframes scene-gits-9 { 0%, 10%, 94%, 100% { opacity: 0 } 13.36%, 83.92% { opacity: 1 } }
+@keyframes scene-gits-10 { 0%, 9.98%, 94%, 100% { translate: -36.363vh -75.862vh } 10%, 10% { translate: 0 0 } 16% { translate: -4.624vh -9.646vh } 22% { translate: -8.724vh -18.2vh } 28% { translate: -12.385vh -25.838vh } 34% { translate: -15.673vh -32.698vh } 40% { translate: -18.643vh -38.895vh } 46% { translate: -21.339vh -44.519vh } 52% { translate: -23.797vh -49.647vh } 58% { translate: -26.047vh -54.342vh } 64% { translate: -28.115vh -58.655vh } 70% { translate: -30.022vh -62.633vh } 76% { translate: -31.785vh -66.312vh } 82% { translate: -33.421vh -69.726vh } 88% { translate: -34.943vh -72.901vh } }
+@keyframes scene-gits-11 { 0%, 32.28%, 65.08%, 100% { opacity: 1 } 39%, 55% { opacity: 0 } }
+@keyframes scene-gits-12 { 0%, 100% { translate: 14.017vh 28.693vh } 3% { translate: 15.265vh 31.249vh } 9% { translate: 18.003vh 36.853vh } 15% { translate: 21.019vh 43.026vh } 21% { translate: 24.357vh 49.86vh } 27% { translate: 28.072vh 57.465vh } 33% { translate: 32.233vh 65.982vh } 39%, 54.98% { translate: 36.923vh 75.583vh } 55%, 55% { translate: 0 0 } 61% { translate: 1.443vh 2.953vh } 67% { translate: 2.99vh 6.12vh } 73% { translate: 4.653vh 9.524vh } 79% { translate: 6.445vh 13.193vh } 85% { translate: 8.382vh 17.158vh } 91% { translate: 10.483vh 21.459vh } 97% { translate: 12.769vh 26.138vh } }
+@keyframes scene-gits-13 { 0%, 5%, 95%, 100% { opacity: 0 } 15.8%, 86% { opacity: 1 } }
+@keyframes scene-gits-14 { 0%, 4.98%, 95%, 100% { translate: 179.088vh -38.674vh } 5%, 5% { translate: 0 0 } 11.429% { translate: 17.39vh -3.755vh } 17.857% { translate: 33.844vh -7.309vh } 24.286% { translate: 49.436vh -10.676vh } 30.714% { translate: 64.232vh -13.871vh } 37.143% { translate: 78.291vh -16.907vh } 43.571% { translate: 91.667vh -19.795vh } 50% { translate: 104.409vh -22.547vh } 56.429% { translate: 116.56vh -25.171vh } 62.857% { translate: 128.161vh -27.676vh } 69.286% { translate: 139.249vh -30.071vh } 75.714% { translate: 149.856vh -32.361vh } 82.143% { translate: 160.013vh -34.555vh } 88.571% { translate: 169.749vh -36.657vh } }
+@keyframes scene-gits-15 { 0%, 19.2%, 49%, 100% { opacity: 1 } 30%, 40% { opacity: 0 } }
+@keyframes scene-gits-16 { 0%, 100% { translate: -105.176vh 22.61vh } 4.286% { translate: -114.513vh 24.617vh } 10.714% { translate: -129.251vh 27.786vh } 17.143% { translate: -144.778vh 31.123vh } 23.571% { translate: -161.159vh 34.645vh } 30%, 39.98% { translate: -178.468vh 38.366vh } 40%, 40% { translate: 0 0 } 46.429% { translate: -9.319vh 2.003vh } 52.857% { translate: -19.032vh 4.091vh } 59.286% { translate: -29.164vh 6.269vh } 65.714% { translate: -39.743vh 8.544vh } 72.143% { translate: -50.799vh 10.92vh } 78.571% { translate: -62.366vh 13.407vh } 85% { translate: -74.479vh 16.011vh } 91.429% { translate: -87.178vh 18.741vh } 97.857% { translate: -100.507vh 21.606vh } }
+@keyframes scene-gits-17 { 0%, 8%, 88%, 100% { opacity: 0 } 12.8%, 83.2% { opacity: 1 } }
+@keyframes scene-gits-18 { 0%, 7.98%, 88%, 100% { translate: 49.209vh -10.296vh } 8%, 8% { translate: 0 0 } 13.714% { translate: 3.854vh -0.806vh } 19.429% { translate: 7.652vh -1.601vh } 25.143% { translate: 11.394vh -2.384vh } 30.857% { translate: 15.082vh -3.155vh } 36.571% { translate: 18.716vh -3.916vh } 42.286% { translate: 22.298vh -4.665vh } 48% { translate: 25.83vh -5.404vh } 53.714% { translate: 29.311vh -6.132vh } 59.429% { translate: 32.744vh -6.851vh } 65.143% { translate: 36.128vh -7.559vh } 70.857% { translate: 39.466vh -8.257vh } 76.571% { translate: 42.758vh -8.946vh } 82.286% { translate: 46.006vh -9.625vh } }
+@keyframes scene-gits-19 { 0%, 10%, 95%, 100% { opacity: 0 } 13.4% { opacity: 1 } 73.75% { opacity: 0.6 } }
+@keyframes scene-gits-20 { 0%, 9.98%, 95%, 100% { translate: -11.343vh -27.046vh } 10%, 10% { translate: 0 0 } 16.071% { translate: -1.217vh -2.902vh } 22.143% { translate: -2.344vh -5.588vh } 28.214% { translate: -3.39vh -8.082vh } 34.286% { translate: -4.363vh -10.403vh } 40.357% { translate: -5.271vh -12.568vh } 46.429% { translate: -6.121vh -14.594vh } 52.5% { translate: -6.917vh -16.492vh } 58.571% { translate: -7.664vh -18.275vh } 64.643% { translate: -8.368vh -19.952vh } 70.714% { translate: -9.031vh -21.533vh } 76.786% { translate: -9.658vh -23.027vh } 82.857% { translate: -10.25vh -24.439vh } 88.929% { translate: -10.811vh -25.777vh } }
+@keyframes scene-gits-21 { 0% { translate: 0 0 } 36%, 100% { translate: calc(100vw + 30vh) -10.5vh } }
+@keyframes scene-gits-22 { 0%, 9% { opacity: 1 } 10%, 100% { opacity: 0 } }
+@keyframes scene-gits-23 { 0%, 30%, 100% { opacity: 0.15 } 2%, 14% { opacity: 1 } }
+@keyframes scene-gits-24 { 0%, 30%, 60%, 100% { opacity: 0.15 } 32%, 44% { opacity: 1 } }
+@keyframes scene-gits-25 { 0%, 20%, 50%, 100% { opacity: 0.15 } 22%, 34% { opacity: 1 } }
+@keyframes scene-gits-26 { 0%, 10%, 40%, 100% { opacity: 0.15 } 12%, 24% { opacity: 1 } }
+@keyframes scene-gits-27 { 0%, 12%, 26%, 100% { opacity: 0 } 12.4%, 17% { opacity: 1 } }
+@keyframes scene-gits-28 { 0%, 13.2%, 27.2%, 100% { opacity: 0 } 13.6%, 18.2% { opacity: 1 } }
+@keyframes scene-gits-29 { 0%, 14.4%, 28.4%, 100% { opacity: 0 } 14.8%, 19.4% { opacity: 1 } }
+@keyframes scene-gits-30 { 0%, 15.6%, 29.6%, 100% { opacity: 0 } 16%, 20.6% { opacity: 1 } }
+@keyframes scene-gits-31 { 0%, 16.8%, 30.8%, 100% { opacity: 0 } 17.2%, 21.8% { opacity: 1 } }
+@keyframes scene-gits-32 { 0%, 18%, 32%, 100% { opacity: 0 } 18.4%, 23% { opacity: 1 } }
+@keyframes scene-gits-33 { 0%, 55%, 67.5%, 100% { opacity: 0 } 55.4%, 59.5% { opacity: 1 } }
+@keyframes scene-gits-34 { 0%, 56.1%, 68.6%, 100% { opacity: 0 } 56.5%, 60.6% { opacity: 1 } }
+@keyframes scene-gits-35 { 0%, 57.2%, 69.7%, 100% { opacity: 0 } 57.6%, 61.7% { opacity: 1 } }
+:root[data-theme="gits"] { background: rgb(0, 0, 0); }
+:root[data-theme="gits"] body { background: transparent; }
+:root[data-theme="gits"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/gits/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="gits"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="gits"] #scene i:nth-child(1) { left: calc(50vw + 57.989vh); top: 122.768vh; width: 20.985vh; height: 26.011vh; background-image: url("img/gits/exp-out.webp"); opacity: 0; animation: scene-gits-1 86s linear infinite, scene-gits-2 86s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(2) { left: calc(50vw + 57.989vh); top: 122.768vh; width: 20.985vh; height: 26.011vh; background-image: url("img/gits/exp-out.webp"); opacity: 0.8; animation: scene-gits-3 97s linear infinite, scene-gits-4 97s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(3) { left: calc(50vw - 42.584vh); top: -4.17vh; width: 8.952vh; height: 10.65vh; background-image: url("img/gits/exp-in.webp"); opacity: 1; animation: scene-gits-5 91s linear infinite, scene-gits-6 91s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(4) { left: calc(50vw - 42.584vh); top: -4.17vh; width: 8.952vh; height: 10.65vh; background-image: url("img/gits/exp-in.webp"); opacity: 1; animation: scene-gits-7 79s linear infinite, scene-gits-8 79s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(5) { left: calc(50vw + 5.124vh); top: 121.133vh; width: 7.352vh; height: 14.394vh; background-image: url("img/gits/market-out.webp"); opacity: 0; animation: scene-gits-9 47s linear infinite, scene-gits-10 47s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(6) { left: calc(50vw - 32.895vh); top: 40.254vh; width: 3.217vh; height: 5.745vh; background-image: url("img/gits/market-in.webp"); opacity: 1; animation: scene-gits-11 53s linear infinite, scene-gits-12 53s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(7) { left: calc(50vw - 104.439vh); top: 96.225vh; width: 15.53vh; height: 4.034vh; background-image: url("img/gits/quay-east.webp"); opacity: 0; animation: scene-gits-13 61s linear infinite, scene-gits-14 61s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(8) { left: calc(50vw + 88.8vh); top: 54.563vh; width: 13.33vh; height: 3.506vh; background-image: url("img/gits/quay-west.webp"); opacity: 1; animation: scene-gits-15 67s linear infinite, scene-gits-16 67s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(9) { left: calc(50vw + 17.898vh); top: 66.362vh; width: 6vh; height: 6vh; background-image: url("img/gits/boat.webp"); opacity: 0; animation: scene-gits-17 96s linear infinite, scene-gits-18 96s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(10) { left: calc(50vw - 34.794vh); top: 31.948vh; width: 8vh; height: 8vh; background-image: url("img/gits/ferry.webp"); opacity: 0; animation: scene-gits-19 151s linear infinite, scene-gits-20 151s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(11) { left: -15vh; top: 20.5vh; width: 13.2vh; height: 7.2vh; background-image: url("img/gits/plane.webp"); animation: scene-gits-21 113s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(12) { left: -15vh; top: 20.5vh; width: 13.2vh; height: 7.2vh; background-image: url("img/gits/strobe.webp"); opacity: 1; animation: scene-gits-22 1.4s linear infinite, scene-gits-21 113s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(13) { left: calc(50vw + 23.921vh); top: 7.002vh; width: 1.4vh; height: 1.4vh; background-image: url("img/gits/lamp.webp"); opacity: 0.15; animation: scene-gits-23 2.4s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(14) { left: calc(50vw + 66.271vh); top: 7.568vh; width: 1.4vh; height: 1.4vh; background-image: url("img/gits/lamp-2.webp"); opacity: 0.15; animation: scene-gits-24 2.7s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(15) { left: calc(50vw - 51.422vh); top: 20.685vh; width: 1.4vh; height: 1.4vh; background-image: url("img/gits/lamp-3.webp"); opacity: 0.15; animation: scene-gits-25 4.3s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(16) { left: calc(50vw - 33.231vh); top: 2.12vh; width: 9.456vh; height: 10.084vh; background-image: url("img/gits/lamp-bridge.webp"); opacity: 0.15; animation: scene-gits-26 3.1s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(17) { left: calc(50vw - 33.431vh); top: 1.92vh; width: 9.856vh; height: 10.484vh; background-image: url("img/gits/ghost-a0.webp"); opacity: 0; animation: scene-gits-27 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(18) { left: calc(50vw - 38.939vh); top: 10.603vh; width: 15.364vh; height: 17.741vh; background-image: url("img/gits/ghost-a1.webp"); opacity: 0; animation: scene-gits-28 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(19) { left: calc(50vw - 38.938vh); top: 26.544vh; width: 7.531vh; height: 12.99vh; background-image: url("img/gits/ghost-a2.webp"); opacity: 0; animation: scene-gits-29 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(20) { left: calc(50vw - 33.208vh); top: 37.735vh; width: 13.24vh; height: 35.927vh; background-image: url("img/gits/ghost-a3.webp"); opacity: 0; animation: scene-gits-30 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(21) { left: calc(50vw - 21.768vh); top: 67.7vh; width: 28.459vh; height: 5.961vh; background-image: url("img/gits/ghost-a4.webp"); opacity: 0; animation: scene-gits-31 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(22) { left: calc(50vw + 4.892vh); top: 53.635vh; width: 71.47vh; height: 15.864vh; background-image: url("img/gits/ghost-a5.webp"); opacity: 0; animation: scene-gits-32 29s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(23) { left: calc(50vw + 23.721vh); top: 6.802vh; width: 44.15vh; height: 2.366vh; background-image: url("img/gits/ghost-b0.webp"); opacity: 0; animation: scene-gits-33 37s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(24) { left: calc(50vw - 3.578vh); top: 6.802vh; width: 29.098vh; height: 20.844vh; background-image: url("img/gits/ghost-b1.webp"); opacity: 0; animation: scene-gits-34 37s linear infinite; }
+:root[data-theme="gits"] #scene i:nth-child(25) { left: calc(50vw - 51.622vh); top: 20.484vh; width: 49.845vh; height: 7.161vh; background-image: url("img/gits/ghost-b2.webp"); opacity: 0; animation: scene-gits-35 37s linear infinite; }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="gits"] #scene { background-image: url("img/gits/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="gits"] #scene i { animation: none !important; }
+  :root[data-theme="gits"] #scene i:nth-child(1), :root[data-theme="gits"] #scene i:nth-child(2), :root[data-theme="gits"] #scene i:nth-child(3), :root[data-theme="gits"] #scene i:nth-child(4), :root[data-theme="gits"] #scene i:nth-child(5), :root[data-theme="gits"] #scene i:nth-child(6), :root[data-theme="gits"] #scene i:nth-child(7), :root[data-theme="gits"] #scene i:nth-child(8), :root[data-theme="gits"] #scene i:nth-child(9), :root[data-theme="gits"] #scene i:nth-child(10), :root[data-theme="gits"] #scene i:nth-child(11), :root[data-theme="gits"] #scene i:nth-child(12) { display: none; }
+}
+/* ==== scene (gits): end ==== */
