@@ -1,16 +1,29 @@
 /* Blade Runner (1982): Los Angeles, November 2019. Rain, neon, a spinner going over, and the Voight-Kampff machine.
-   From the film: neon tube signs (the group headings), the refinery skyline with the Tyrell pyramids (drawn here as
-   an inline SVG, not a still), the Esper's ruled photographs (the cards), the spinner's amber console readouts
+   From the film: neon tube signs (the group headings), the refinery plain with the Tyrell pyramids (a drawing made
+   for this theme, not a still), the Esper's ruled photographs (the cards), the spinner's amber console readouts
    (the header), and the Voight-Kampff eye on every card: closed when the server is down, steady when a model is
    loaded, the pupil dilating while it works. A server that is down has been retired.
-   The ground is painted on the root and the body is clear so the rain and the spinner (z-index -1) show between. */
-@property --br-pupil { syntax: "<length>"; inherits: true; initial-value: 3.2px; }
-@keyframes br-rain { to { transform: translate3d(-120px, 480px, 0); } }
-@keyframes br-spinner { 0% { transform: translate3d(0, 0, 0); } 52%, 100% { transform: translate3d(calc(100vw + 220px), -7vh, 0); } }
+   The city is #scene: one picture (img/bladerunner/ground-*.webp) and, over it, a small picture for each thing that
+   moves. Only a picture's place, turn or strength ever changes, never what is in it, so the browser's compositor
+   does all of it and the page draws nothing while the rain falls. What each light adds to the city was worked out
+   against the city when the pictures were made, so nothing here needs a blend mode or a filter. */
+@keyframes br-win { from { transform: translateX(-100%); } to { transform: translateX(652.17%); } }
+@keyframes br-unwin { from { transform: translateX(15.333%); } to { transform: translateX(-100%); } }
+@keyframes br-pupil { 50% { transform: scale(1.75); } }
+@keyframes br-rain-near { to { transform: translate3d(-24vh, 96vh, 0); } }
+@keyframes br-rain-far { to { transform: translate3d(-18vh, 72vh, 0); } }
+@keyframes br-spinner { 0% { transform: translate3d(0, 0, 0); } 52%, 100% { transform: translate3d(calc(100vw + 30vh), -7vh, 0); } }
+@keyframes br-sweep-a { from { transform: rotate(-24deg); } to { transform: rotate(17deg); } }
+@keyframes br-sweep-b { from { transform: rotate(14deg); } to { transform: rotate(-21deg); } }
+@keyframes br-flare { 0%, 24%, 100% { opacity: .12; } 3% { opacity: 1; } 12% { opacity: .85; } }
+@keyframes br-jet-a { 0%, 18%, 100% { opacity: 0; } 2% { opacity: 1; } 8% { opacity: .9; } 13% { opacity: .15; } }
+@keyframes br-jet-b { 0%, 6%, 23%, 100% { opacity: 0; } 10% { opacity: .9; } 16% { opacity: .8; } }
+@keyframes br-lamp { 0%, 22%, 100% { opacity: 1; } 30%, 92% { opacity: .06; } }
+@keyframes br-video { 0%, 100% { opacity: .5; } 12% { opacity: .9; } 25% { opacity: .6; } 41% { opacity: 1; } 58% { opacity: .55; } 77% { opacity: .85; } }
+@keyframes br-tube { 0%, 6.5%, 8%, 61%, 62.5%, 100% { opacity: 1; } 7%, 61.6% { opacity: .35; } }
+@keyframes br-tube-eye { 0%, 31%, 32.4%, 33.8%, 78%, 79.5%, 100% { opacity: 1; } 31.5% { opacity: .3; } 33% { opacity: .45; } 78.6% { opacity: .35; } }
 @keyframes br-flicker { 0%, 6.5%, 8%, 61%, 62.5%, 100% { opacity: 1; } 7%, 61.6% { opacity: .45; } }
 @keyframes br-dilate { 50% { transform: scale(1.5); } }
-@keyframes br-eye { 50% { --br-pupil: 5.6px; } }
-@keyframes br-trace { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
 @keyframes br-blink { 50% { opacity: .4; } }
 
 :root[data-theme="bladerunner"] {
@@ -26,22 +39,62 @@
   --plate: rgba(5,10,14,.84);
   scrollbar-color: var(--line2) var(--bg);
 
-  background:
-    repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 1px, transparent 1px 3px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260'%3E%3Cg fill='%23060a0e'%3E%3Cpath d='M0 260V196h46v-34h30v52h52v-84h34v62h66v-44h28v-52h46v112h58v-72h52v40h78v-92h30v72h62v-38h44v58h70v-66h36v88h54v-50h60v30h90v-60h40v44h70v-80h30v96h60v-48h50v30h80v-70h44v52h60v-36h50v70h70v-56h40v76z'/%3E%3C/g%3E%3Cg fill='%23090f15' stroke='%231a2b38' stroke-width='1'%3E%3Cpath d='M640 260l96-104h108l96 104z'/%3E%3Cpath d='M1060 260l150-158h190l150 158z'/%3E%3C/g%3E%3Cg stroke='%23ffb060' stroke-opacity='.34' stroke-dasharray='2 6' fill='none'%3E%3Cpath d='M1088 238h434M1112 214h386M1136 190h338M1160 166h290M1184 142h242M1206 118h198'/%3E%3Cpath d='M668 238h312M692 214h264M716 190h216M738 168h172'/%3E%3C/g%3E%3Cg stroke='%2390d8e8' stroke-opacity='.22' stroke-dasharray='1 7' fill='none'%3E%3Cpath d='M6 216h110M134 150h26M134 176h26M134 204h26M270 132h40M270 160h40M270 196h40M428 150h46M428 190h46M588 122h24M588 160h24M588 206h24M1002 150h34M1002 190h34M1554 170h40M1554 210h40'/%3E%3C/g%3E%3Cg%3E%3Cpath d='M214 260V70M532 260V104M1010 260V86' stroke='%23070c11' stroke-width='5'/%3E%3Ccircle cx='214' cy='58' r='26' fill='%23ff7a20' fill-opacity='.10'/%3E%3Ccircle cx='214' cy='58' r='9' fill='%23ff9a3a' fill-opacity='.75'/%3E%3Ccircle cx='532' cy='92' r='22' fill='%23ff7a20' fill-opacity='.10'/%3E%3Ccircle cx='532' cy='92' r='7' fill='%23ff9a3a' fill-opacity='.7'/%3E%3Ccircle cx='1010' cy='74' r='24' fill='%23ff7a20' fill-opacity='.10'/%3E%3Ccircle cx='1010' cy='74' r='8' fill='%23ff9a3a' fill-opacity='.7'/%3E%3C/g%3E%3Cpath d='M1305 102V0M1255 102L1190 0M1355 102L1420 0' stroke='%23bfe8ff' stroke-opacity='.07' stroke-width='10'/%3E%3C/svg%3E") 50% 100% / max(1400px, 100vw) auto no-repeat,
-    radial-gradient(ellipse 95% 46% at 50% 106%, rgba(255,118,38,.34), transparent 70%),
-    linear-gradient(#03060A, #07111A 58%, #150E0A);
-  background-attachment: fixed;
+  background: #010204;
   body { background: transparent; }
   ::selection { background: var(--amber); color: #000; }
 
-  /* rain, and now and then a spinner crossing the sky: both behind the page, both moved by transform only */
-  body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
-  body::before { left: 0; right: -120px; top: -480px; bottom: 0; opacity: .5; animation: br-rain .85s linear infinite;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='240'%3E%3Cpath d='M22 8l-9 36M78 58l-12 48M112 150l-8 32M50 168l-10 40M96 2l-6 24M34 96l-7 28' stroke='%239fd8ff' stroke-opacity='.5' fill='none'/%3E%3C/svg%3E"); }
-  body::after { left: -110px; top: 19vh; width: 84px; height: 22px; animation: br-spinner 48s linear 6s infinite;
-    filter: drop-shadow(0 0 6px rgba(120,210,255,.55));
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 22'%3E%3Cellipse cx='40' cy='19' rx='20' ry='2' fill='%23ffb060' fill-opacity='.45'/%3E%3Cpath d='M3 14l10-6 26-4 22 1 18 6 2 4-16 3H14z' fill='%230e161e' stroke='%234a6478'/%3E%3Cpath d='M29 7l13-4 14 2-8 4z' fill='%237fd8ff' fill-opacity='.55'/%3E%3Ccircle cx='5' cy='14' r='2' fill='%23ff3b2f'/%3E%3Ccircle cx='80' cy='13' r='2' fill='%23eaf6ff'/%3E%3Ccircle cx='43' cy='3' r='1.6' fill='%235ad0ff'/%3E%3C/svg%3E") center / contain no-repeat; }
+  /* ---- the city, behind the page. One unit of it (--u) is a thousandth of the window's height; it is 2400 units
+     by 1000, stands in the middle, and is dark at both ends, so a window of any shape is filled. Each <i> is one
+     thing that moves, placed by --x --y --w --h in those units. ---- */
+  #scene { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; --u: .1vh;
+    background: #000 url("img/bladerunner/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+  #scene i { position: absolute; left: calc(50% + (var(--x) - 1200) * var(--u)); top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); background: 0 0 / 100% 100% no-repeat; }
+  /* a searchlight stands on each pyramid and leans one way, then the other */
+  #scene i:nth-child(1), #scene i:nth-child(2) { background-image: url("img/bladerunner/beam.webp"); transform-origin: 50% 100%; }
+  #scene i:nth-child(1) { --x: 944.5; --y: -88; --w: 81; --h: 560; animation: br-sweep-a 13.5s ease-in-out infinite alternate; }
+  #scene i:nth-child(2) { --x: 1440; --y: -378; --w: 110; --h: 760; animation: br-sweep-b 17.5s ease-in-out infinite alternate; }
+  /* three stacks burn off their gas, each to its own count: the glow in the smog, then two shapes of flame, one into the other */
+  #scene i:nth-child(n+3):nth-child(-n+5) { --t: 9.3s; --lag: 0s; }
+  #scene i:nth-child(n+6):nth-child(-n+8) { --t: 13.7s; --lag: -5s; }
+  #scene i:nth-child(n+9):nth-child(-n+11) { --t: 11.1s; --lag: -8s; }
+  #scene i:nth-child(3), #scene i:nth-child(6), #scene i:nth-child(9) { opacity: .12; animation: br-flare var(--t) linear var(--lag) infinite;
+    background-image: radial-gradient(closest-side, rgba(255,126,39,.667), rgba(255,126,39,.48) 12%, rgba(255,126,39,.267) 28%, rgba(255,126,39,.107) 50%, rgba(255,126,39,.027) 75%, transparent); }
+  #scene i:nth-child(4), #scene i:nth-child(7), #scene i:nth-child(10) { opacity: 0; animation: br-jet-a var(--t) linear var(--lag) infinite; }
+  #scene i:nth-child(5), #scene i:nth-child(8), #scene i:nth-child(11) { opacity: 0; animation: br-jet-b var(--t) linear var(--lag) infinite; }
+  #scene i:nth-child(3) { --x: 465; --y: 331; --w: 380; --h: 380; }
+  #scene i:nth-child(4), #scene i:nth-child(5) { --x: 617.5; --y: 437; --w: 75; --h: 125; z-index: 1; }      /* this one burns across the pink sign */
+  #scene i:nth-child(4) { background-image: url("img/bladerunner/jet-0a.webp"); }
+  #scene i:nth-child(5) { background-image: url("img/bladerunner/jet-0b.webp"); }
+  #scene i:nth-child(6) { --x: 1101.2; --y: 426.8; --w: 273.6; --h: 273.6; }
+  #scene i:nth-child(7), #scene i:nth-child(8) { --x: 1211; --y: 501.2; --w: 54; --h: 90; }
+  #scene i:nth-child(7) { background-image: url("img/bladerunner/jet-1a.webp"); }
+  #scene i:nth-child(8) { background-image: url("img/bladerunner/jet-1b.webp"); }
+  #scene i:nth-child(9) { --x: 1585.6; --y: 275.4; --w: 440.8; --h: 440.8; }
+  #scene i:nth-child(10), #scene i:nth-child(11) { --x: 1762.5; --y: 399.5; --w: 87; --h: 145; }
+  #scene i:nth-child(10) { background-image: url("img/bladerunner/jet-2a.webp"); }
+  #scene i:nth-child(11) { background-image: url("img/bladerunner/jet-2b.webp"); }
+  /* red lamps on the masts, each to its own count */
+  #scene i:nth-child(n+12):nth-child(-n+16) { --w: 30; --h: 30; animation: br-lamp var(--t) linear infinite;
+    background-image: radial-gradient(closest-side, rgb(255,44,32), rgba(255,44,32,.72) 12%, rgba(255,44,32,.4) 28%, rgba(255,44,32,.16) 50%, rgba(255,44,32,.04) 75%, transparent); }
+  #scene i:nth-child(12) { --x: 491; --y: -7; --t: 2.3s; }
+  #scene i:nth-child(13) { --x: 1929; --y: 83; --t: 1.9s; }
+  #scene i:nth-child(14) { --x: 1452.3; --y: 351; --t: 3.1s; }
+  #scene i:nth-child(15) { --x: 1507.7; --y: 351; --t: 3.1s; }
+  #scene i:nth-child(16) { --x: 1545; --y: 869; --t: 2.6s; }
+  /* the wall of video wavers as video does; the two tube signs are steady but for a stutter now and then */
+  #scene i:nth-child(17) { --x: 1880; --y: 314; --w: 216; --h: 274; background-image: url("img/bladerunner/board.webp"); animation: br-video 5.7s ease-in-out infinite; }
+  #scene i:nth-child(18) { --x: 632; --y: 242; --w: 58; --h: 358; background-image: url("img/bladerunner/sign.webp"); animation: br-tube 11s linear infinite; }
+  #scene i:nth-child(19) { --x: 708; --y: 782; --w: 184; --h: 112; background-image: url("img/bladerunner/eye.webp"); animation: br-tube-eye 13s linear infinite; }
+  /* rain in two depths: a tile that meets itself on every side, moved by a whole number of tiles and begun again */
+  #scene i:nth-child(20), #scene i:nth-child(21) { left: 0; bottom: 0; width: auto; height: auto; background-repeat: repeat; z-index: 2; }
+  #scene i:nth-child(20) { top: -72vh; right: -18vh; opacity: .45; background-image: url("img/bladerunner/rain-far.svg"); background-size: 18vh 36vh;
+    animation: br-rain-far 2.4s linear infinite; }
+  #scene i:nth-child(21) { top: -96vh; right: -24vh; opacity: .55; background-image: url("img/bladerunner/rain-near.svg"); background-size: 24vh 48vh;
+    animation: br-rain-near 1.7s linear infinite; }
+  /* a spinner goes over, left to right and a little up, in 25 seconds of every 48 */
+  #scene i:nth-child(22) { left: -14vh; top: 19vh; width: 11vh; height: 4.4vh; z-index: 2; background-image: url("img/bladerunner/spinner.webp");
+    animation: br-spinner 48s linear 6s infinite; }
 
   /* ---- header: the spinner's console ---- */
   header { background: linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,.42)); border-bottom: 1px solid var(--line2); }
@@ -77,13 +130,16 @@
   h2 { --tube: var(--teal); margin: 16px 0 10px; font: 700 17px/1.2 var(--sign); letter-spacing: 6px; text-transform: uppercase;
     color: #EFFFFD; text-shadow: 0 0 3px var(--tube), 0 0 10px var(--tube), 0 0 24px color-mix(in srgb, var(--tube) 60%, transparent); }
   .group:nth-child(even) h2 { --tube: var(--neon); color: #FFE9F0; animation: br-flicker 13s linear 2s infinite; }
+  /* a band's small print stands on the city itself, lights and all: a dark edge keeps it read */
+  .band-tools { color: var(--fg2); text-shadow: 0 0 2px #000, 0 0 5px #000, 0 0 9px #000; }
   /* the noodle bar: "two is plenty" */
   .group:first-child h2::after { content: "\4E8C\3064\3067\5341\5206\3067\3059\3088"; margin-left: 16px; vertical-align: 2px;
     font: 400 11px "Yu Gothic", "MS Gothic", "Meiryo", sans-serif; letter-spacing: 3px; color: #FFE9F0;
     text-shadow: 0 0 3px var(--neon), 0 0 10px var(--neon); }
 
-  /* ---- cards: Esper photographs, ruled for enhancement ---- */
-  .card, .panel, .preset { border: 1px solid var(--line2); border-radius: 0; backdrop-filter: blur(3px);
+  /* ---- cards: Esper photographs, ruled for enhancement. No blur of what is behind them: with rain falling there
+     the browser would blur every card's backing again on every frame, and under a plate this dark it is not seen ---- */
+  .card, .panel, .preset { border: 1px solid var(--line2); border-radius: 0;
     background:
       linear-gradient(rgba(90,215,208,.045) 1px, transparent 1px) 0 0 / 26px 26px,
       linear-gradient(90deg, rgba(90,215,208,.045) 1px, transparent 1px) 0 0 / 26px 26px,
@@ -116,25 +172,32 @@
   .will { font: 700 10.5px var(--sign); letter-spacing: 2.5px; text-transform: uppercase; color: var(--bad);
     background: #120505; border: 1px solid var(--bad); padding: 3px 8px; }
 
-  /* ---- the Voight-Kampff readout: the eye, then the blush-response trace ---- */
+  /* ---- the Voight-Kampff readout: the eye, then the blush-response trace. Both move by transform alone: the lit
+     stretch of the trace is a second copy of it behind a window (.v-win) that slides one way while the copy slides
+     back by as much, and the pupil is a disc laid on the eye that grows. Neither is redrawn while it moves. ---- */
   .vitals { display: grid; grid-template-columns: auto 30px 1fr auto; gap: 9px; align-items: center; }
-  .v-k { order: 0; font-size: 0; }
+  .v-k { grid-area: 1 / 1; font-size: 0; }
   .v-k::after { content: "V-K"; font: 700 11px var(--sign); letter-spacing: 2px; color: var(--fg3); }
-  .vitals::before { content: ""; order: 1; width: 30px; height: 17px; box-sizing: border-box; border-radius: 50%;
+  .vitals::before { content: ""; grid-area: 1 / 2; width: 30px; height: 17px; box-sizing: border-box; border-radius: 50%;
     border: 1px solid var(--teal); box-shadow: 0 0 8px -2px var(--teal);
-    background: radial-gradient(circle, #000 0 var(--br-pupil), #D9A060 calc(var(--br-pupil) + .6px), #4FB8A8 7px, #173A3A 8.4px, #C4D2D0 9px, #71807E 100%); }
-  .vitals svg { order: 2; width: 100%; height: 20px; display: block; overflow: hidden; }
+    background: radial-gradient(circle, #000 0 3.2px, #D9A060 3.8px, #4FB8A8 7px, #173A3A 8.4px, #C4D2D0 9px, #71807E 100%); }
+  .vitals > svg { grid-area: 1 / 3; width: 100%; height: 20px; display: block; overflow: hidden; }
   .vitals path { fill: none; stroke: var(--amber); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .v-base { opacity: .3; }
-  .v-sweep { stroke-dasharray: 46 254; animation: br-trace 3s linear infinite; filter: drop-shadow(0 0 2px var(--amber)); }
-  .v-s { order: 3; min-width: 62px; text-align: right; font: 700 11px var(--sign); letter-spacing: 2px; text-transform: uppercase;
+  .v-sweep { display: none; }
+  .v-win { display: block; grid-area: 1 / 3; justify-self: start; width: 15.333%; height: 20px; overflow: hidden;      /* 46 parts in 300 of the trace are lit */
+    animation: br-win var(--sweep, 3s) linear infinite; }
+  .v-win svg { display: block; width: 652.17%; height: 20px; filter: drop-shadow(0 0 2px var(--amber)); animation: br-unwin var(--sweep, 3s) linear infinite; }
+  .v-s { grid-area: 1 / 4; min-width: 62px; text-align: right; font: 700 11px var(--sign); letter-spacing: 2px; text-transform: uppercase;
     color: var(--fg3); white-space: nowrap; }
   .vitals[data-mode="standby"]::before { opacity: .55; }
   .vitals[data-mode="alive"] .v-s { color: var(--ok); }
-  .vitals[data-mode="active"]::before { animation: br-eye 2.4s ease-in-out infinite; }
+  .vitals[data-mode="active"]::after { content: ""; grid-area: 1 / 2; place-self: center; width: 6.4px; height: 6.4px; border-radius: 50%;
+    background: #000; box-shadow: 0 0 0 .6px #D9A060; animation: br-pupil 2.4s ease-in-out infinite; }
   .vitals[data-mode="active"] .v-s { color: var(--amber); }
   /* down: the eye is shut */
   .vitals[data-mode="flat"]::before { height: 3px; margin: 7px 0; border: 0; border-radius: 0 0 50% 50%; background: var(--fg3); box-shadow: none; }
+  .vitals[data-mode="flat"] .v-win { display: none; }
   .vitals[data-mode="flat"] path { stroke: var(--bad); }
   .vitals[data-mode="flat"] .v-s { font-size: 0; }
   .vitals[data-mode="flat"] .v-s::after { content: "RETIRED"; font-size: 11px; color: var(--bad); }
@@ -206,13 +269,19 @@
   .bootscreen pre::after { content: "_"; color: var(--amber); animation: br-blink .9s steps(1) infinite; }
 }
 
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="bladerunner"] #scene { background-image: url("img/bladerunner/ground-2160.webp"); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="bladerunner"] body::before,
-  :root[data-theme="bladerunner"] body::after { animation: none; display: none; }
+  :root[data-theme="bladerunner"] #scene i { animation: none !important; }
+  :root[data-theme="bladerunner"] #scene i:nth-child(n+20) { display: none; }      /* no rain, no spinner */
   :root[data-theme="bladerunner"] .title,
   :root[data-theme="bladerunner"] h2,
   :root[data-theme="bladerunner"] .mark::after,
   :root[data-theme="bladerunner"] .pill.busy,
-  :root[data-theme="bladerunner"] .v-sweep,
-  :root[data-theme="bladerunner"] .vitals[data-mode="active"]::before { animation: none; }
+  :root[data-theme="bladerunner"] .v-win,
+  :root[data-theme="bladerunner"] .v-win svg,
+  :root[data-theme="bladerunner"] .vitals[data-mode="active"]::after { animation: none !important; }      /* !important: the headings' own rule is the more specific */
 }

@@ -4,10 +4,9 @@
    gargoyle at either side. Units are stone slabs studded with iron, named in the menu's carved red capitals;
    each carries a mana crystal that is dull when the server is down, blue on standby, green while a model is
    loaded and the red of combined mana while it works. The line at the foot speaks as the game did, in yellow
-   capitals across the middle. Torches burn at the edges of the wall.
+   capitals across the middle. Behind it all is the wall itself, drawn for this theme (not taken from the game).
    The gem needs to know how full the card is: the page keeps that in --gpu-full (0 to 1) on the root. */
-@keyframes hx-torch { 0%, 100% { opacity: 1; } 18% { opacity: .82; } 31% { opacity: .96; } 47% { opacity: .74; } 62% { opacity: .92; } 80% { opacity: .8; } }
-@keyframes hx-gem { 50% { filter: brightness(1.5) drop-shadow(0 0 6px #FF3B2F); } }
+@keyframes hx-gem { 50% { opacity: 1; } }
 @keyframes hx-crystal { 50% { opacity: .55; transform: scale(.88); } }
 @keyframes hx-blink { 50% { opacity: 0; } }
 
@@ -34,20 +33,12 @@
            radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #8A8D7C 0 1.2px, #2B2D25 1.7px 2.7px, transparent 3.2px);
   scrollbar-color: var(--line2) var(--iron);
 
-  /* the wall: coursed blocks, mottled, dark at the edges */
-  background:
-    radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.62) 100%),
-    var(--stone),
-    repeating-linear-gradient(0deg, rgba(0,0,0,.36) 0 2px, transparent 2px 46px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,.24) 0 2px, transparent 2px 92px),
-    linear-gradient(#1C1E18, #121310);
-  background-attachment: fixed;
-  body { background: transparent; font-size: 13.5px; }
+  /* the wall is #scene, at the foot of this file: a torch-lit wall of coursed stone in relief, a stained-glass
+     window (blue mana, the life gem, green mana, a rose of seven points), and along its sill the life chain, a
+     vial of each mana and a skull at either end. The flames, the light they throw, the glass, the vials and the
+     gem all move, and none of it is drawn again while it does. */
+  body { font-size: 13.5px; }
   ::selection { background: var(--blood); color: #fff; }
-  /* two torches, one at either edge, behind the page */
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: hx-torch 4.3s ease-in-out infinite;
-    background: radial-gradient(ellipse 34% 58% at 0% 34%, rgba(255,138,42,.20), transparent 72%),
-                radial-gradient(ellipse 34% 58% at 100% 34%, rgba(255,138,42,.20), transparent 72%); }
 
   /* ---- header: the status bar ---- */
   header { position: relative; padding-bottom: 28px; background: var(--stone), linear-gradient(#3B3E35, #24261F); border-bottom: 2px solid var(--iron);
@@ -62,7 +53,11 @@
   /* a red gem in a gold setting */
   .mark { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--gold);
     background: radial-gradient(circle, #3B3E35, #15160F 75%); box-shadow: 0 0 0 1px var(--iron), inset 0 0 6px #000; }
-  .mark::after { inset: 4px; border-radius: 0; background: var(--gem) center / contain no-repeat; animation: hx-gem 3.4s ease-in-out infinite; }
+  .mark::after { inset: 4px; border-radius: 0; background: var(--gem) center / contain no-repeat; }
+  /* its pulse: the same gem again, bright and with its glow, shown and hidden over the first (a filter that
+     changed on every frame would be worked out on every frame) */
+  .mark::before { content: ""; position: absolute; inset: 4px; z-index: 1; opacity: 0; background: var(--gem) center / contain no-repeat;
+    filter: brightness(1.5) drop-shadow(0 0 6px #FF3B2F); animation: hx-gem 3.4s ease-in-out infinite; }
   .title { font: 400 25px/1 var(--goth); letter-spacing: .5px; color: transparent; white-space: nowrap;
     background: linear-gradient(#EFEBDD, #A19D8B 55%, #55534A); -webkit-background-clip: text; background-clip: text;
     filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 9px rgba(224,48,30,.5)); }
@@ -103,6 +98,7 @@
   h2::after { content: ""; flex: 1; height: 8px; background: var(--chain-dim) 0 50% / 14px 8px repeat-x;
     -webkit-mask-image: linear-gradient(90deg, #000, transparent 82%); mask-image: linear-gradient(90deg, #000, transparent 82%); }
   .band-head { align-items: center; }
+  .band-tools { color: var(--fg2); text-shadow: 0 1px 0 #000, 0 0 5px #000, 0 0 9px #000; }      /* small print standing on the lit wall */
   .band-head h2 { flex: 1; }
 
   /* ---- slabs ---- */
@@ -116,7 +112,10 @@
     box-shadow: 0 0 0 1px var(--iron), 0 0 9px -1px var(--accent); }
   .card.resident { border-color: var(--gold2);
     box-shadow: inset 1px 1px 0 var(--lip), inset -1px -1px 0 #121310, 0 0 0 1px var(--gold), 0 0 28px -4px rgba(255,138,42,.65); }
-  .card.down { opacity: .82; }
+  /* a slab whose server is down is stone in shadow, not stone seen through: with a lit window behind the page,
+     a card that let a fifth of it through had the glass across its words */
+  .card.down { opacity: 1; }
+  .card.down::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(10,11,8,.3); }
   .card.will-unload { border-color: var(--blood); }
   .c-name { width: fit-content; font: 400 17px/1.2 var(--carve); letter-spacing: 1.5px; text-transform: uppercase; color: transparent;
     background: linear-gradient(#FFA070, #EC4A30 50%, #AC2012); -webkit-background-clip: text; background-clip: text;
@@ -230,7 +229,54 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="hexen"] body::before,
-  :root[data-theme="hexen"] .mark::after,
+  :root[data-theme="hexen"] .mark::before,
   :root[data-theme="hexen"] .vitals[data-mode="active"] .v-k { animation: none; }
 }
+
+/* ==== scene: begin. The backdrop: one picture and 16 small ones laid over it, each moved or faded by the compositor alone.
+   Made from the theme's drawn scene by cynwall's tools/web.ps1; change the scene and build again rather than edit this. ==== */
+@keyframes scene-hexen-1 { 0%, 100% { opacity: 0.25 } 20% { opacity: 0.85 } 38% { opacity: 0.45 } 61% { opacity: 1 } 80% { opacity: 0.4 } }
+@keyframes scene-hexen-2 { 0%, 100% { opacity: 0 } 18% { opacity: 0.69 } 31% { opacity: 0.15 } 47% { opacity: 1 } 62% { opacity: 0.31 } 80% { opacity: 0.77 } }
+@keyframes scene-hexen-3 { 0%, 100% { opacity: 1 } 21% { opacity: 0.7 } 38% { opacity: 0.95 } 55% { opacity: 0.6 } 72% { opacity: 0.9 } }
+@keyframes scene-hexen-4 { 0%, 3.125%, 25%, 28.125%, 43.75%, 46.875%, 62.5%, 65.625%, 100% { opacity: 1 } 6.25%, 21.875%, 31.25%, 40.625%, 50%, 59.375%, 68.75%, 96.875% { opacity: 0 } }
+@keyframes scene-hexen-5 { 0%, 9.375%, 18.75%, 28.125%, 37.5%, 53.125%, 62.5%, 78.125%, 87.5%, 100% { opacity: 0 } 12.5%, 15.625%, 31.25%, 34.375%, 56.25%, 59.375%, 81.25%, 84.375% { opacity: 1 } }
+@keyframes scene-hexen-6 { 0%, 3.125%, 12.5%, 34.375%, 43.75%, 65.625%, 75%, 84.375%, 93.75%, 100% { opacity: 0 } 6.25%, 9.375%, 37.5%, 40.625%, 68.75%, 71.875%, 87.5%, 90.625% { opacity: 1 } }
+@keyframes scene-hexen-7 { 0%, 15.625%, 25%, 46.875%, 56.25%, 71.875%, 81.25%, 90.625%, 100% { opacity: 0 } 18.75%, 21.875%, 50%, 53.125%, 75%, 78.125%, 93.75%, 96.875% { opacity: 1 } }
+@keyframes scene-hexen-8 { 0%, 100% { opacity: 0.4 } 14% { opacity: 0 } 29% { opacity: 0.85 } 44% { opacity: 0.2 } 58% { opacity: 1 } 73% { opacity: 0.1 } 88% { opacity: 0.6 } }
+@keyframes scene-hexen-9 { 0%, 100% { opacity: 0.8 } 17% { opacity: 1 } 36% { opacity: 0.65 } 52% { opacity: 0.95 } 70% { opacity: 0.6 } 86% { opacity: 0.9 } }
+@keyframes scene-hexen-10 { 0%, 2.941%, 11.765%, 32.353%, 41.176%, 55.882%, 64.706%, 85.294%, 94.118%, 100% { opacity: 0 } 5.882%, 8.824%, 35.294%, 38.235%, 58.824%, 61.765%, 88.235%, 91.176% { opacity: 1 } }
+@keyframes scene-hexen-11 { 0%, 14.706%, 23.529%, 38.235%, 47.059%, 61.765%, 70.588%, 73.529%, 82.353%, 91.176%, 100% { opacity: 0 } 17.647%, 20.588%, 41.176%, 44.118%, 64.706%, 67.647%, 76.471%, 79.412%, 94.118%, 97.059% { opacity: 1 } }
+@keyframes scene-hexen-12 { 0%, 2.941%, 23.529%, 26.471%, 52.941%, 55.882%, 70.588%, 73.529%, 100% { opacity: 1 } 5.882%, 20.588%, 29.412%, 50%, 58.824%, 67.647%, 76.471%, 97.059% { opacity: 0 } }
+@keyframes scene-hexen-13 { 0%, 8.824%, 17.647%, 26.471%, 35.294%, 44.118%, 52.941%, 79.412%, 88.235%, 100% { opacity: 0 } 11.765%, 14.706%, 29.412%, 32.353%, 47.059%, 50%, 82.353%, 85.294% { opacity: 1 } }
+@keyframes scene-hexen-14 { 0%, 100% { opacity: 0.3 } 50% { opacity: 1 } }
+@keyframes scene-hexen-15 { 0%, 100% { opacity: 1 } 50% { opacity: 0.3 } }
+@keyframes scene-hexen-16 { 0%, 45%, 100% { opacity: 0.2 } 8% { opacity: 1 } 18% { opacity: 0.35 } 26% { opacity: 0.9 } }
+:root[data-theme="hexen"] { background: rgb(0, 0, 0); }
+:root[data-theme="hexen"] body { background: transparent; }
+:root[data-theme="hexen"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  background: rgb(0, 0, 0) url("img/hexen/ground-1080.webp") 50% 0 / auto 100% no-repeat; }
+:root[data-theme="hexen"] #scene i { position: absolute; background: 0 0 / 100% 100% no-repeat; }
+:root[data-theme="hexen"] #scene i:nth-child(1) { left: calc(50vw - 25.2vh); top: 5.2vh; width: 50.4vh; height: 80vh; background-image: url("img/hexen/glass.webp"); opacity: 0.25; animation: scene-hexen-1 13s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(2) { left: calc(50vw - 108vh); top: -36.2vh; width: 150vh; height: 150vh; background-image: url("img/hexen/glow-shade.webp"); opacity: 0; animation: scene-hexen-2 4.3s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(3) { left: calc(50vw - 56vh); top: 15.8vh; width: 46vh; height: 46vh; background-image: url("img/hexen/glow-halo.webp"); opacity: 1; animation: scene-hexen-3 1.9s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(4) { left: calc(50vw - 41vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame0.webp"); opacity: 1; animation: scene-hexen-4 2.336s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(5) { left: calc(50vw - 41vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame1.webp"); opacity: 0; animation: scene-hexen-5 2.336s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(6) { left: calc(50vw - 41vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame2.webp"); opacity: 0; animation: scene-hexen-6 2.336s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(7) { left: calc(50vw - 41vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame3.webp"); opacity: 0; animation: scene-hexen-7 2.336s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(8) { left: calc(50vw - 42vh); top: -36.2vh; width: 150vh; height: 150vh; background-image: url("img/hexen/glow-shade.webp"); opacity: 0.4; animation: scene-hexen-8 3.7s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(9) { left: calc(50vw + 10vh); top: 15.8vh; width: 46vh; height: 46vh; background-image: url("img/hexen/glow-halo.webp"); opacity: 0.8; animation: scene-hexen-9 2.3s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(10) { left: calc(50vw + 25vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame0-2.webp"); opacity: 0; animation: scene-hexen-10 2.737s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(11) { left: calc(50vw + 25vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame1-2.webp"); opacity: 0; animation: scene-hexen-11 2.737s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(12) { left: calc(50vw + 25vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame2-2.webp"); opacity: 1; animation: scene-hexen-12 2.737s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(13) { left: calc(50vw + 25vh); top: 25.8vh; width: 16vh; height: 19.6vh; background-image: url("img/hexen/flame3-2.webp"); opacity: 0; animation: scene-hexen-13 2.737s linear infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(14) { left: calc(50vw - 35.9vh); top: 61.7vh; width: 21vh; height: 21vh; background-image: url("img/hexen/glow-blue.webp"); opacity: 0.3; animation: scene-hexen-14 3.6s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(15) { left: calc(50vw + 14.9vh); top: 61.7vh; width: 21vh; height: 21vh; background-image: url("img/hexen/glow-green.webp"); opacity: 1; animation: scene-hexen-15 4.4s ease-in-out infinite; }
+:root[data-theme="hexen"] #scene i:nth-child(16) { left: calc(50vw + 4.2vh); top: 74.5vh; width: 12vh; height: 12vh; background-image: url("img/hexen/glow-gem.webp"); opacity: 0.2; animation: scene-hexen-16 3.4s ease-in-out infinite; }
+/* a window taller than the smaller picture, counted in the screen's own pixels, takes the larger */
+@media (min-height: 1150px), (min-height: 920px) and (min-resolution: 1.25dppx), (min-height: 767px) and (min-resolution: 1.5dppx), (min-height: 575px) and (min-resolution: 2dppx) {
+  :root[data-theme="hexen"] #scene { background-image: url("img/hexen/ground-2160.webp"); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="hexen"] #scene i { animation: none !important; }
+}
+/* ==== scene: end ==== */

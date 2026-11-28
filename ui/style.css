@@ -239,7 +239,7 @@ select, input { background: var(--bg3); border: 1px solid var(--line2); color: v
 }
 
 /* theme-only instruments: a theme stylesheet turns these on */
-.vitals, .rounds, .defcon, .freq, .bootscreen, #helpbar, #rain, #pulse, #residue { display: none; }
+.vitals, .rounds, .defcon, .freq, .bootscreen, #helpbar, #rain, #pulse, #residue, #scene, .v-win { display: none; }
 
 .c-source { font-size: 11px; color: var(--fg3, var(--fg2)); margin-top: 2px; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .self-bar { display: flex; gap: 12px; align-items: center; margin: 8px 18px 0; padding: 6px 10px; border: 1px solid var(--warn); border-radius: 6px; color: var(--warn); background: var(--bg2); font-size: 12.5px; }

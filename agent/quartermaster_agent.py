@@ -69,7 +69,7 @@ SELFTEST = "--selftest" in sys.argv  # the new code run once beside the running 
 ENGINE_PROCS = host.exe_names(("strata", "strata-dsv41", "strata-vision", "maya", "maya-vision", "basalt", "basalt-vision",
                                "ollama", "ollama_llama_server", "ollama-runner", "llama-server"))
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
-                ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+                ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
                 ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf", ".ico": "image/x-icon",
                 ".json": "application/json"}
 # a machine's own font map (ui/fonts/local.css, ignored by git); the page always links it, so an empty one is served when absent

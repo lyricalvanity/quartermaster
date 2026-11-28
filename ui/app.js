@@ -91,6 +91,10 @@
     w.appendChild(el("span", "v-k", "vitals"));
     w.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
     w.lastChild.setAttribute("viewBox", "0 0 300 28"); w.lastChild.setAttribute("preserveAspectRatio", "none");
+    // The same trace again, behind a window (hidden unless a theme shows it). A theme that moves the window one way
+    // and the trace inside it the other way by the same amount gets a sweep along the trace made of two transforms,
+    // which the browser's compositor runs alone; .v-sweep's moving dash is redrawn by the page on every frame.
+    w.appendChild(el("i", "v-win"));
     w.appendChild(el("span", "v-s", ""));
     return w;
   }
@@ -105,6 +109,8 @@
     const dur = secs || (mode === "standby" ? 6 : 3);
     w.children[1].innerHTML = `<path class="v-base" d="${d}"/>` +
       (mode === "flat" ? "" : `<path class="v-sweep" pathLength="300" d="${d}" style="animation-duration:${dur}s"/>`);
+    w.children[2].innerHTML = mode === "flat" ? "" : `<svg viewBox="0 0 300 28" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+    w.style.setProperty("--sweep", dur + "s");
   }
   function serverVitals(w, s, i) {
     const live = i.live && i.live.state && i.live.state !== "idle" ? i.live : null;

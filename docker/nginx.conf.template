@@ -14,7 +14,7 @@ server {
         add_header Cache-Control "no-store";
     }
     # fonts and images are large, many and rarely change: kept, and checked on each use
-    location ~* \.(ttf|otf|woff2?|svg|png|jpg|ico)$ {
+    location ~* \.(ttf|otf|woff2?|svg|png|jpg|webp|ico)$ {
         try_files $uri =404;
         add_header Cache-Control "no-cache";
     }

@@ -244,6 +244,44 @@
   does: Stop asks the server to unload, waits for the card, then ends the process. The stop never depends on
   it. A model that is answering, refuses or does not let go in time gets a failed step that says what was not
   saved, and the process is ended all the same. Read for the Strata driver only; Strata itself is unchanged.
+- **The Blade Runner theme has a city behind it, and costs less than half what it did.** The backdrop is Los
+  Angeles in November 2019 as one drawn picture (`ui/img/bladerunner/ground-*.webp`, two sizes; a window taller
+  than the smaller takes the larger): a smog-lit sky, the plain of lights, two pyramids, towers near and far, a
+  pink tube sign, a neon eye, a wall of video. Each thing that moves over it is a small picture of its own in a
+  new element, `#scene` (hidden unless a theme shows it: thirty-two empty pieces for a theme to place): rain in
+  two depths, a spinner going over, a searchlight on each pyramid, three stacks burning off gas, red mast lamps,
+  the signs stuttering. Only a piece's place, turn or strength ever changes, so the browser's compositor runs
+  all of it and the page draws nothing. What each light adds to the city was worked out against the city when
+  the pictures were made, so no blend mode and no filter is used. The pictures are drawings made for this theme
+  from a scene description, not stills of the film.
+  Two things in the theme made the page redraw on every frame, and both now move the same way: the trace's
+  sweep is a second copy of the trace behind a sliding window (`.v-win`, a new piece of every vitals row, hidden
+  unless a theme shows it; `--sweep` on the row is one sweep's time), and the pupil is a disc that grows. The
+  cards no longer blur what is behind them: with rain falling there, that was a blur of every card's backing on
+  every frame. With reduced motion asked for there is no rain and no spinner and nothing else moves, the
+  headings included (their flicker used to carry on).
+  Measured in Chromium, a window 1704 by 885, the graphics card otherwise idle, each theme twice by turns: the
+  theme as it was took 30 to 33% of one processor core, with 60 ms of the page's own work in every second; as
+  it is, 13.5 to 14.6%, with 8 to 12 ms; the plain theme 1.2%. What is left is the browser drawing sixty frames
+  a second because something moves. Moving everything thirty times a second instead saved two points and was
+  not kept. A model working on the same card raises every one of these figures severalfold. Looked at in
+  Chromium and in Firefox 157 at four window sizes; not measured in Firefox, not looked at on a phone. Every
+  other theme with a trace still sweeps it the old way.
+- **The Hexen theme stands on its wall.** Behind the slabs is a torch-lit wall of coursed stone in relief with a
+  stained-glass window in it (blue mana, the life gem, green mana, a rose of seven points), and along the sill
+  the life chain, a vial of each mana and a skull at either end; the two flames, the light they throw on the
+  stone, the glass, the vials and the gem all move, each as a picture of its own whose strength alone changes.
+  It replaces a wall made of gradients and a glow at either edge. A slab whose server is down is now stone in
+  shadow and no longer seen through: with a lit window behind the page, a card that let a fifth of it through
+  had the glass across its words. The gem in the header pulses by showing a bright copy of itself, where it
+  used to change a filter on every frame. Measured as above: the theme as it was 20% of one core (one reading),
+  as it is 12.6 to 18.9% (three), which is to say no dearer for a wall with far more in it; the readings
+  scatter more than the Blade Runner ones did. Looked at in Chromium and in Firefox 157.
+- Both backdrops are **WebP**, a third of the size of JPEG and a quarter of PNG for these pictures (the two
+  themes add 1.7 MB between them), and both are made from the drawn scenes of the wallpaper engine the themes
+  share them with, by its `tools/web.ps1`, which also writes the block of CSS at the foot of a theme's file
+  (Hexen's is written that way; Blade Runner's was written by hand first and is left so). The agent and the
+  container's web server serve `.webp` (and `.jpg`) under their own types, kept and checked like the fonts.
 
 ## 0.2.0 - 2026-11-07
 
