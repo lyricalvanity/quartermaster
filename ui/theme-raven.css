@@ -211,6 +211,30 @@
   }
 }
 
+/* Global Cortex: two sheets of circuit lines slide over the grid, the front one left and the back one right at half its pace, as on
+   the garage menu (tools/make_cortex_lines.py draws them). Each is one tile wider than the window and moves by transform
+   alone, a tile in its time, so the browser's compositor does it and the page draws nothing again. */
+:root[data-theme="cortex"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+:root[data-theme="cortex"] #scene i { display: none; }
+:root[data-theme="cortex"] #scene i:nth-child(-n+2) { display: block; position: absolute; left: 0; top: 0; width: calc(100% + 1536px); height: 100%; background: 0 0 / 1536px 576px repeat; }
+:root[data-theme="cortex"] #scene i:nth-child(1) { background-image: url("img/cortex-lines-back.svg"); opacity: .45; animation: cx-right 140s linear infinite; }
+:root[data-theme="cortex"] #scene i:nth-child(2) { background-image: url("img/cortex-lines-front.svg"); opacity: .5; animation: cx-left 70s linear infinite; }
+/* The sheets lie beneath the emblem: the root keeps only the dark ground, and everything the ground had over it (the
+   emblem, the scan lines, the grid, the vignette, the halo) is a third, still layer above the sheets, the same as before. */
+:root[data-theme="cortex"] { background: var(--g0); }
+/* the emblem's bars in the ground's own colour, beneath the emblem, so its bars hide the lines (cortex-backing.svg) */
+:root[data-theme="cortex"] #scene i:nth-child(3) { display: block; position: absolute; inset: 0; background: url("img/cortex-backing.svg") 50% 54% / max(900px, min(150vh, 100vw)) auto no-repeat; }
+:root[data-theme="cortex"] #scene i:nth-child(4) { display: block; position: absolute; inset: 0;
+  background:
+      radial-gradient(ellipse at 50% 38%, var(--halo), transparent 58%),
+      radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.6) 100%),
+      repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px),
+      var(--art) 50% 54% / max(900px, min(150vh, 100vw)) auto no-repeat; }
+@keyframes cx-left { to { transform: translateX(-1536px); } }
+@keyframes cx-right { from { transform: translateX(-1536px); } to { transform: translateX(0); } }
+
 /* Nerves Concord: the same garage in Armored Core 2's colours */
 :root[data-theme="concord"] {
   --g0: #020a10; --grid: rgba(40,200,210,.10); --halo: rgba(30,170,190,.16);
@@ -239,5 +263,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root:is([data-theme="cortex"], [data-theme="concord"]) .mark::before,
   :root:is([data-theme="cortex"], [data-theme="concord"]) .pill.busy,
-  :root:is([data-theme="cortex"], [data-theme="concord"]) .vitals[data-mode="active"] .v-k::after { animation: none; }
+  :root:is([data-theme="cortex"], [data-theme="concord"]) .vitals[data-mode="active"] .v-k::after,
+  :root[data-theme="cortex"] #scene i { animation: none; }
 }

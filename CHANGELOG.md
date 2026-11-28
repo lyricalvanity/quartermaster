@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Global Cortex's ground moves**, as the garage menu of Armored Core 3 and Silent Line does: two sheets of
+  semi-transparent circuit lines slide across it, the front one left and the back one right at half its pace.
+  Each is horizontal dashes and 45-degree pairs across two to four rows, and every diagonal on a sheet leans
+  the same way (the front's rise, the back's fall), so an X appears only where the two pass over each other.
+  They lie beneath the emblem, whose bars now stand on a backing in the ground's colour and hide them; the
+  grid, scan lines, vignette and halo stay over everything as before. The sheets are drawn for this page by
+  `tools/make_cortex_lines.py` from a capture of the menu, not copied, and move by transform alone (the
+  page's own work, headless Chromium, about 4 ms a second). Nerves Concord is unchanged.
+
 - A unit's **driver** is now separate from its kind. The kind is what a thing is (its record, its band, its
   update recipe); the driver is how the agent moves it, and comes from the unit, else its kind's catalog
   record, else the kind itself. Every existing inventory resolves exactly as before. What it buys: a fork is a
