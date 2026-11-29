@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Nerves Concord's honeycomb stands before phosphor lines**, as the garage menu of Armored Core 2 and Another
+  Age has it: a tall band of fuzzy teal lines, with brighter streaks and darker columns, slides right across a
+  concave screen behind the honeycomb. The band is one tile (`tools/make_concord_phosphor.py` draws it from a
+  capture of the menu, not copied) laid on 24 flat panels round an upright axis in front of the screen and held in
+  perspective, so it is flattest in the middle and stands taller towards the sides; each panel slides its share by
+  transform alone (the page's own work, headless Chromium, about 8 ms a second). Every hexagon of the honeycomb
+  is now solid, on a dark-teal backing, so none lets the lines through; the 44-pixel grid is gone; the lamps,
+  scan lines, halo and vignette are as they were.
+
 - **Global Cortex's ground moves**, as the garage menu of Armored Core 3 and Silent Line does: two sheets of
   semi-transparent circuit lines slide across it, the front one left and the back one right at half its pace.
   Each is horizontal dashes and 45-degree pairs across two to four rows, and every diagonal on a sheet leans

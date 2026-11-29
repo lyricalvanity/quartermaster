@@ -235,6 +235,55 @@
 @keyframes cx-left { to { transform: translateX(-1536px); } }
 @keyframes cx-right { from { transform: translateX(-1536px); } to { transform: translateX(0); } }
 
+/* Nerves Concord: fuzzy phosphor lines behind the honeycomb, as on the garage menu, sliding right across a concave
+   screen. The tile (concord-phosphor) is laid on 24 flat panels round an upright axis in front of the screen, held in
+   perspective, so the band is flattest in the middle and stands taller towards the sides; each panel slides its share
+   of the tile right by transform, so the compositor does it all. The root keeps only the dark ground; everything else
+   the ground had but the grid (the honeycomb, on a backing that hides the lines behind its cells, the scan lines, the
+   vignette and the halo) stands still above the lines, with the band's ends fading into the ground. The lamps (#pulse)
+   stay over all of it. tools/make_concord_phosphor.py draws the tile and the backing and writes the panels below. */
+:root[data-theme="concord"] { background: var(--g0); }
+:root[data-theme="concord"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -2; overflow: hidden; pointer-events: none; contain: strict; }
+:root[data-theme="concord"] #scene i { display: none; }
+/* ==== concord phosphor: begin (tools/make_concord_phosphor.py writes this) ==== */
+  :root[data-theme="concord"] #scene { perspective: 60.00vw; perspective-origin: 50% 52%; }
+  :root[data-theme="concord"] #scene i:nth-child(-n+24) { display: block; position: absolute; left: calc(50% - 1.8310vw); top: calc(52% - 29.0vh); width: calc(3.6621vw + 1px); height: 58vh; overflow: hidden; backface-visibility: hidden; }
+  :root[data-theme="concord"] #scene i:nth-child(-n+24)::before { content: ""; position: absolute; top: 0; left: -145.000vh; width: calc(100% + 145.000vh); height: 100%; background: url("img/concord-phosphor.webp") 0 0 / auto 100% repeat-x; animation: nc-drift 40s linear infinite; }
+  :root[data-theme="concord"] #scene i:nth-child(1) { transform: translateZ(38.4722vw) rotateY(62.7425deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(1)::before { background-position-x: 0.0000vw; }
+  :root[data-theme="concord"] #scene i:nth-child(2) { transform: translateZ(38.4722vw) rotateY(57.2866deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(2)::before { background-position-x: -3.6621vw; }
+  :root[data-theme="concord"] #scene i:nth-child(3) { transform: translateZ(38.4722vw) rotateY(51.8308deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(3)::before { background-position-x: -7.3241vw; }
+  :root[data-theme="concord"] #scene i:nth-child(4) { transform: translateZ(38.4722vw) rotateY(46.3749deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(4)::before { background-position-x: -10.9862vw; }
+  :root[data-theme="concord"] #scene i:nth-child(5) { transform: translateZ(38.4722vw) rotateY(40.9190deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(5)::before { background-position-x: -14.6482vw; }
+  :root[data-theme="concord"] #scene i:nth-child(6) { transform: translateZ(38.4722vw) rotateY(35.4632deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(6)::before { background-position-x: -18.3103vw; }
+  :root[data-theme="concord"] #scene i:nth-child(7) { transform: translateZ(38.4722vw) rotateY(30.0073deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(7)::before { background-position-x: -21.9723vw; }
+  :root[data-theme="concord"] #scene i:nth-child(8) { transform: translateZ(38.4722vw) rotateY(24.5514deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(8)::before { background-position-x: -25.6344vw; }
+  :root[data-theme="concord"] #scene i:nth-child(9) { transform: translateZ(38.4722vw) rotateY(19.0955deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(9)::before { background-position-x: -29.2964vw; }
+  :root[data-theme="concord"] #scene i:nth-child(10) { transform: translateZ(38.4722vw) rotateY(13.6397deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(10)::before { background-position-x: -32.9585vw; }
+  :root[data-theme="concord"] #scene i:nth-child(11) { transform: translateZ(38.4722vw) rotateY(8.1838deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(11)::before { background-position-x: -36.6205vw; }
+  :root[data-theme="concord"] #scene i:nth-child(12) { transform: translateZ(38.4722vw) rotateY(2.7279deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(12)::before { background-position-x: -40.2826vw; }
+  :root[data-theme="concord"] #scene i:nth-child(13) { transform: translateZ(38.4722vw) rotateY(-2.7279deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(13)::before { background-position-x: -43.9446vw; }
+  :root[data-theme="concord"] #scene i:nth-child(14) { transform: translateZ(38.4722vw) rotateY(-8.1838deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(14)::before { background-position-x: -47.6067vw; }
+  :root[data-theme="concord"] #scene i:nth-child(15) { transform: translateZ(38.4722vw) rotateY(-13.6397deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(15)::before { background-position-x: -51.2687vw; }
+  :root[data-theme="concord"] #scene i:nth-child(16) { transform: translateZ(38.4722vw) rotateY(-19.0955deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(16)::before { background-position-x: -54.9308vw; }
+  :root[data-theme="concord"] #scene i:nth-child(17) { transform: translateZ(38.4722vw) rotateY(-24.5514deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(17)::before { background-position-x: -58.5929vw; }
+  :root[data-theme="concord"] #scene i:nth-child(18) { transform: translateZ(38.4722vw) rotateY(-30.0073deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(18)::before { background-position-x: -62.2549vw; }
+  :root[data-theme="concord"] #scene i:nth-child(19) { transform: translateZ(38.4722vw) rotateY(-35.4632deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(19)::before { background-position-x: -65.9170vw; }
+  :root[data-theme="concord"] #scene i:nth-child(20) { transform: translateZ(38.4722vw) rotateY(-40.9190deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(20)::before { background-position-x: -69.5790vw; }
+  :root[data-theme="concord"] #scene i:nth-child(21) { transform: translateZ(38.4722vw) rotateY(-46.3749deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(21)::before { background-position-x: -73.2411vw; }
+  :root[data-theme="concord"] #scene i:nth-child(22) { transform: translateZ(38.4722vw) rotateY(-51.8308deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(22)::before { background-position-x: -76.9031vw; }
+  :root[data-theme="concord"] #scene i:nth-child(23) { transform: translateZ(38.4722vw) rotateY(-57.2866deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(23)::before { background-position-x: -80.5652vw; }
+  :root[data-theme="concord"] #scene i:nth-child(24) { transform: translateZ(38.4722vw) rotateY(-62.7425deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(24)::before { background-position-x: -84.2272vw; }
+  @keyframes nc-drift { to { translate: 145.000vh 0; } }
+/* ==== concord phosphor: end ==== */
+:root[data-theme="concord"] #scene i:nth-child(25) { display: block; position: absolute; inset: 0;
+  background:
+      radial-gradient(ellipse at 50% 38%, var(--halo), transparent 58%),
+      radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.6) 100%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px),
+      var(--art) 50% 54% / max(900px, min(150vh, 100vw)) auto no-repeat,
+      url("img/concord-backing.svg") 50% 54% / max(900px, min(150vh, 100vw)) auto no-repeat,
+      linear-gradient(90deg, var(--g0) 0%, transparent 16%, transparent 84%, var(--g0) 100%); }
+
 /* Nerves Concord: the same garage in Armored Core 2's colours */
 :root[data-theme="concord"] {
   --g0: #020a10; --grid: rgba(40,200,210,.10); --halo: rgba(30,170,190,.16);
@@ -264,5 +313,6 @@
   :root:is([data-theme="cortex"], [data-theme="concord"]) .mark::before,
   :root:is([data-theme="cortex"], [data-theme="concord"]) .pill.busy,
   :root:is([data-theme="cortex"], [data-theme="concord"]) .vitals[data-mode="active"] .v-k::after,
-  :root[data-theme="cortex"] #scene i { animation: none; }
+  :root[data-theme="cortex"] #scene i,
+  :root[data-theme="concord"] #scene i::before { animation: none; }
 }
