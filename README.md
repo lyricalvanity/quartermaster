@@ -129,7 +129,8 @@ first time the agent loads it: the original is kept as `inventory.schema1.json` 
 | `ram_total_gib`, `pin_budget_gib`, `commit_warn_gib` | the RAM gauge and its warning lines |
 | `policy` | `unload_ollama_on_resident`, `free_comfyui_on_resident`, `park_8099_default`, `humans_only` |
 | `engines[]` | one per runtime, in the order the bands appear: `id`, `kind` (`strata`, `maya`, `ollama`, …), `name`, optional `root`, and one version source: `version` (a string), `version_file`, `version_cmd` (argv; the first version-looking token of its output) or `version_url` + `version_path` (a dotted JSON path). All local; read on a click or a reload, cached ten minutes |
-| `units[]` | one per model server: `engine` names its engine; `kind` is `strata`, `strata-launch`, `maya`, `ollama`, `llamacpp` or `llamacpp-router` (one model of a llama.cpp router: `router_model` names it, load and unload go through the router, and the router is never stopped from the page); `start.argv` and `cwd`, or `start.systemd_user` for a server a systemd user unit keeps; `log`; `timeouts`; `footprint`; `legacy: true` folds it into the collapsed band |
+| `units[]` | one per model server: `engine` names its engine; `kind` is `strata`, `strata-launch`, `maya`, `ollama`, `llamacpp` or `llamacpp-router` (one model of a llama.cpp router: `router_model` names it, load and unload go through the router, and the router is never stopped from the page); `start.argv` and `cwd`, or `start.systemd_user` for a server a systemd user unit keeps; `log`; `timeouts`; `footprint`; `legacy: true` folds it into the collapsed band; `config` names the server's own config file, and with it a Basalt, Strata or Maya unit gets the context menu (below) |
+| `units[].context_choices` or `context_max` | the sizes the card's context menu offers (`context_max` = the standard steps 32K to 1M up to that size). `context_native` + `context_extend: "yarn"` (Qwen3.8-Flash-Next: 262144) have Basalt/Strata run YaRN past the trained length, with `rope-scale` = size / native, and drop it at or below |
 | `shims[]` | small proxies that front a unit on another port (an Ollama-API shim for an OpenAI-style server, say) |
 | `clients[]` | programs that consume the units (Pi, Codex CLI, Claude Code): executable, version command, and the local URLs their configuration points at. Written by setup; the page's client strip is a later stage |
 | `openwebui` | optional tile, health and version from `url`, moved by one of three drivers: `schtasks` (three named Windows scheduled tasks, `tasks`), `systemd` (`units`), or `docker-compose` (`compose`: `docker`, `project`, `project_dir`, `files`, `service`, `backup_paths`, `backup` = `volume` / `host` / `none`, `backup_root` for `host`, `keep_backups`); `stop_note` and `update_note` word the confirmations |
@@ -144,6 +145,15 @@ pre-filled with what is resident, its context, and which shims and ComfyUI are u
 edits or deletes it. The agent checks a saved preset against the same table and writes `presets.json`
 itself; the inventory file has no write path from the page. Each engine's band shows its version and unit
 counts and has a menu: stop every unit of that engine, and the update entries below.
+
+**Context.** A card's context menu sets the size the server advertises to every client (`/health`
+`max_context`, `/v1/models` `n_ctx`): Quartermaster writes it into the server's own config file (a dated
+`<file>.qm-<time>` copy is kept beside it, the newest five), so the file stays the truth and the card shows
+what it says. A down server takes the size at its next start. A running one takes it at once after a
+confirmation: Maya reloads the model itself through `/api/context`; Basalt and Strata read the size only at
+start, so the server is stopped (unloaded first), started and loaded again, and if the new size does not come
+up the old file goes back and the server is started on it. Clients that cache a model's size (a chat
+front end's own context settings) are not touched.
 
 ## Updates and the catalog
 
@@ -215,7 +225,7 @@ legacy band), so a theme never needs to know an engine's name.
 python agent/qm.py status
 ```
 
-`qm setup` and `qm detect` run `setup.py` (no agent needed). `qm resident <id>`, `qm unload <id>|all`, `qm start|stop|park|unpark <id>`, `qm context <n>`,
+`qm setup` and `qm detect` run `setup.py` (no agent needed). `qm resident <id>`, `qm unload <id>|all`, `qm start|stop|park|unpark <id>`, `qm context <id> <n>`,
 `qm budget <n>`, `qm preset <id>`, `qm shim <id> [--stop]`, `qm comfy start|stop|free|update|rollback`,
 `qm art submit|list|run|drop`, `qm log <id>`, `qm history`, `qm cancel`. The docstring at the top of the
 file is the manual.

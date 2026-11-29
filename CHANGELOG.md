@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **The context menu on a card sets what the server advertises**, on every Basalt, Strata and Maya unit whose
+  inventory entry names its config file, running or not. It used to work only on a running Maya unit (elsewhere
+  it was disabled, or offered one size). The choice is written into the server's own config (engine
+  `max-context`, or Maya's `--max-context`), with a dated `<file>.qm-<time>` copy beside it (the newest five
+  kept), so the file stays the truth: the card's context tag and menu now show what the file says while the
+  server is down, and "N at restart" when a running server has not taken it yet. A down server takes the size
+  at its next start. A running one takes it after a confirmation: Maya reloads itself through `/api/context`;
+  Basalt and Strata are stopped (unloaded first), started and loaded again, and checked by what `/health` now
+  advertises; if the new size does not come up, the old file goes back and the server is started on it. New
+  inventory keys: `context_max` (the menu offers 32K to 1M up to it), and `context_native` with
+  `context_extend: "yarn"` for a model extended past its trained length (Qwen3.8-Flash-Next: YaRN with
+  `rope-scale` = size / 262144 above it, none at or below). `qm context <id> <n>` replaces `qm context <n>`.
+  Presets may set any such unit's context; Save current puts it before the load where it is read at start.
+
 - **Nerves Concord's honeycomb stands before phosphor lines**, as the garage menu of Armored Core 2 and Another
   Age has it: a tall band of fuzzy teal lines, with brighter streaks and darker columns, slides right across a
   concave screen behind the honeycomb. The band is one tile (`tools/make_concord_phosphor.py` draws it from a

@@ -10,7 +10,9 @@
   qm start <id>                  start a server (its model loads at start)
   qm stop <id>                   end a server process (confirmed by the flag itself)
   qm park <id> | unpark <id>     keep 8099 from re-taking the card
-  qm context <n>                 Maya's context (32768 ... 1048576)
+  qm context <id> <n>            the context <id> advertises (one of its context_choices): written to its
+                                 config; a running server reloads or restarts to take it (confirmed by the
+                                 command itself), a down one takes it at its next start
   qm budget <n>                  Maya's thinking budget (0 or 256..262144)
   qm preset <id>                 run a preset from the inventory
   qm shim <id> [--stop]          start or stop an Ollama-API shim
@@ -264,7 +266,10 @@ def main(argv):
     if cmd in ("park", "unpark"):
         return action(cmd, rest[0], {"force": force})
     if cmd == "context":
-        return action("set_context", "maya-glm", {"value": int(rest[0])})
+        if len(rest) != 2 or not rest[1].isdigit():
+            print("qm context <id> <n>   e.g. qm context fn-iq3 262144")
+            return 2
+        return action("set_context", rest[0], {"value": int(rest[1]), "confirm": True})
     if cmd == "budget":
         return action("set_budget", "maya-glm", {"value": int(rest[0])})
     if cmd == "preset":

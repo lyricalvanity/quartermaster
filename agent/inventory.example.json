@@ -76,8 +76,11 @@
       },
       "log": "C:\\Users\\you\\Strata\\strata-qwen-q8_0.log",
       "config": "C:\\Users\\you\\Strata\\strata-qwen-q8_0.json",
+      "context_max": 1048576,
+      "context_native": 262144,
+      "context_extend": "yarn",
       "timeouts": { "start_s": 360, "load_s": 360, "unload_s": 90 },
-      "notes": "idle_unload_s 0; loads on the first inference request from anyone. Parkable.",
+      "notes": "idle_unload_s 0; loads on the first inference request from anyone. Parkable. The context menu offers 32K to 1M; past the trained 262K it runs on YaRN.",
       "parkable": true,
       "source": "",
       "_source": "where the weights came from, shown on the card when set"

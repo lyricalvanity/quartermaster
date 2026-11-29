@@ -153,6 +153,10 @@ def migrate_schema1(data: dict) -> tuple[dict, list]:
     return out, list(data.get("presets", []))
 
 
+# the sizes a card's context menu offers when a unit gives context_max instead of its own context_choices
+CONTEXT_STEPS = (32768, 65536, 131072, 262144, 524288, 1048576)
+
+
 class Inventory:
     def __init__(self):
         self.load()
@@ -186,6 +190,8 @@ class Inventory:
             u["group"] = u["engine"]                              # older code says group
             u["driver"] = driver_of(u)
             u["timeouts"] = {"start_s": 120, "load_s": 600, "unload_s": 90, **(u.get("timeouts") or {})}   # a hand-written unit may omit them
+            if not u.get("context_choices") and u.get("context_max"):
+                u["context_choices"] = [n for n in CONTEXT_STEPS if n <= int(u["context_max"])]
             self.servers[u["id"]] = u
         # the card's "apps" list is filtered to engine processes: the built-in names, every catalog record's
         # executables, and the procs a table names (a kind added by record alone is seen on the card too)
@@ -1072,6 +1078,7 @@ class State:
             if tr:
                 info["state"] = tr
             info["parked"] = sid in self.parked
+            info["configured_context"] = configured_context(s)
             snap["servers"][sid] = info
             # sparkline history (tok/s while busy, else 0)
             hist = self.history.setdefault(sid, [])
@@ -2008,23 +2015,135 @@ def op_unpark(p: Plan):
     p.done_step(st)
 
 
+# ---- context: what a unit's own config file says, and changing it -----------------------------
+# The size a server advertises (/health max_context, /v1/models n_ctx) is the one its config gives at start, so
+# the config file is the truth: a Basalt/Strata config's engine.max-context, a Maya run config's --max-context.
+# A down server only has its file changed (it applies at the next start); a running one takes it at once (Maya
+# reloads itself through /api/context; Basalt and Strata read it only at start, so they restart, and the old file
+# comes back if the new size does not start). Clients see the new size on their next look at the API.
+
+_CTX_CACHE: dict[str, tuple[float, int | None]] = {}
+
+
+def context_file(s: dict):
+    """(form, path) of the file that holds a unit's context, or None. form: 'engine' = a Basalt/Strata config,
+    'maya' = a Maya run config."""
+    p = s.get("config")
+    if not p or s["driver"] not in ("strata", "maya"):
+        return None
+    return ("maya" if s["driver"] == "maya" else "engine"), Path(p)
+
+
+def read_context(form: str, data: dict) -> int | None:
+    if form == "engine":
+        v = (data.get("engine") or {}).get("max-context")
+        return int(v) if v is not None else 8192          # Basalt's default when the config names none
+    args = [str(a) for a in data.get("args") or []]
+    for i, a in enumerate(args[:-1]):
+        if a == "--max-context":
+            return int(args[i + 1])
+    return None
+
+
+def configured_context(s: dict) -> int | None:
+    """The context a unit's config file gives (what it will advertise after its next start); None without one.
+    Read again only when the file changes."""
+    cf = context_file(s)
+    if not cf:
+        return None
+    try:
+        mtime = cf[1].stat().st_mtime
+    except OSError:
+        return None
+    hit = _CTX_CACHE.get(s["id"])
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        v = read_context(cf[0], json.loads(cf[1].read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        v = None
+    _CTX_CACHE[s["id"]] = (mtime, v)
+    return v
+
+
+def with_context(form: str, data: dict, n: int, s: dict) -> dict:
+    """A copy of a config with its context set to n. A unit with context_extend "yarn" and context_native N
+    (Qwen3.8-Flash-Next: 262144) gets YaRN past N (rope-scale n / N, yarn-orig-ctx N) and loses it at or below
+    N, since YaRN turns every position, short prompts too. Nothing else in the file changes."""
+    d = json.loads(json.dumps(data))
+    if form == "engine":
+        e = d.setdefault("engine", {})
+        e["max-context"] = n
+        native = int(s.get("context_native") or 0)
+        if s.get("context_extend") == "yarn" and native:
+            if n > native:
+                if n % native:
+                    raise PlanFailed(f"{n:,} is not a whole multiple of the trained {native:,}")
+                e.update({"rope-scaling": "yarn", "rope-scale": n // native, "yarn-orig-ctx": native})
+            elif e.get("rope-scaling") == "yarn":
+                for k in ("rope-scaling", "rope-scale", "yarn-orig-ctx"):
+                    e.pop(k, None)
+        return d
+    args = [str(a) for a in d.get("args") or []]
+    if "--max-context" in args[:-1]:
+        args[args.index("--max-context") + 1] = str(n)
+    else:
+        args += ["--max-context", str(n)]
+    d["args"] = args
+    return d
+
+
+def write_context(s: dict, n: int) -> Path:
+    """Write n into the unit's config file (atomically), after a byte copy beside it named <file>.qm-<time>; the
+    newest five copies are kept. Returns the copy."""
+    form, path = context_file(s)
+    raw = path.read_bytes()
+    new = with_context(form, json.loads(raw.decode("utf-8")), n, s)
+    bak = path.with_name(f"{path.name}.qm-{time.strftime('%Y%m%d-%H%M%S')}")
+    bak.write_bytes(raw)
+    tmp = path.with_name(path.name + ".qm-tmp")
+    tmp.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    for old in sorted(path.parent.glob(path.name + ".qm-2*"))[:-5]:
+        old.unlink(missing_ok=True)
+    _CTX_CACHE.pop(s["id"], None)
+    return bak
+
+
+def restore_context(s: dict, bak: Path) -> None:
+    path = context_file(s)[1]
+    path.write_bytes(bak.read_bytes())
+    _CTX_CACHE.pop(s["id"], None)
+
+
 def op_set_context(p: Plan):
     s = INV.servers.get(p.target)
-    if not s or s["driver"] != "maya":
-        raise PlanFailed("context is live-settable on Maya only")
+    if not s or not context_file(s):
+        raise PlanFailed("the context is set here for Basalt, Strata and Maya units whose inventory entry names their config file")
     n = int(p.args.get("value") or p.args.get("n") or 0)
-    if n not in s.get("context_choices", [n]):
-        raise PlanFailed(f"context {n} is not one of {s.get('context_choices')}")
-    base = f"http://127.0.0.1:{s['port']}"
+    choices = s.get("context_choices") or []
+    if n not in choices:
+        raise PlanFailed(f"context {n:,} is not one of {[f'{c:,}' for c in choices]}")
+    have = configured_context(s)
+    if have is None:
+        raise PlanFailed(f"no context could be read from {context_file(s)[1]}")
     info = fresh_info(p.target)
-    if not info.get("up"):
-        raise PlanFailed(f"{s['name']} is down")
-    if (info.get("health") or {}).get("max_context") == n:
+    live = (info.get("health") or {}).get("max_context") if info.get("up") else None
+    if have == n and live in (None, n):
         st = p.step("Context unchanged", f"{n:,} already")
         p.done_step(st)
         return
     if info.get("busy"):
         raise PlanFailed(f"{s['name']} is answering; a context change reloads the engine")
+    if not info.get("up"):
+        st = p.step(f"Set context {n:,}", f"{s['name']} is down: its config changes, the size applies at the next start")
+        bak = write_context(s, n)
+        p.done_step(st, f"was {have:,}; the old file is kept as {bak.name}")
+        return
+    if s["driver"] != "maya":
+        op_restart_with_context(p, s, n, have, info)
+        return
+    base = f"http://127.0.0.1:{s['port']}"
     st = p.step(f"Set context {n:,}", "POST /api/context (the engine reloads)")
     STATE.set_transient(p.target, "reloading")
     p.loading.add(p.target)
@@ -2044,6 +2163,50 @@ def op_set_context(p: Plan):
     finally:
         p.loading.discard(p.target)
         STATE.set_transient(p.target, None)
+
+
+def op_restart_with_context(p: Plan, s: dict, n: int, have: int, info: dict):
+    """A running Basalt/Strata unit reads its context only at start: write the file, stop it (Stop unloads first,
+    so Basalt keeps its conversations), start it, load it if it was loaded, and check what it advertises. If the
+    new size does not come up, the old file goes back and the server is started again on it."""
+    sid = s["id"]
+    if not p.args.get("confirm"):
+        raise PlanFailed(f"{s['name']} is running: a new context restarts it (send confirm)")
+    was_loaded = bool(info.get("loaded"))
+    if not was_loaded and loads_at_start(s):
+        others = holders(exclude=sid)
+        if others:
+            raise PlanFailed(f"{', '.join(INV.servers[h]['name'] for h in others)} holds the card and {s['name']} loads at start; "
+                             "unload it first, or Stop this server and set the context while it is down")
+    st = p.step(f"Set context {n:,}", f"was {have:,}: write the config, then restart {s['name']}")
+    bak = write_context(s, n)
+    p.done_step(st, f"the old file is kept as {bak.name}")
+
+    def bring_up(want: int):
+        if fresh_info(sid).get("up"):
+            op_stop_process(p, sid)
+        op_start_server(p, sid)
+        if was_loaded or loads_at_start(s):
+            op_load_server(p, sid)
+        chk = p.step("Check what it advertises", f"/health max_context = {want:,}")
+        got = _wait(p, chk, lambda: ((fresh_info(sid).get("health") or {}).get("max_context") == want,
+                                     f"max_context {(fresh_info(sid).get('health') or {}).get('max_context')}"),
+                    60, every=2.0, what="the new context")
+        p.done_step(chk, got and f"{want:,}")
+    try:
+        bring_up(n)
+    except Cancelled:
+        restore_context(s, bak)          # cancelled half-way: the file says what was asked last, the old size
+        raise
+    except PlanFailed as e:
+        back = p.step("Put the old context back", f"{have:,} from {bak.name}")
+        restore_context(s, bak)
+        p.done_step(back)
+        try:
+            bring_up(have)
+        except PlanFailed as e2:
+            raise PlanFailed(f"{n:,} did not come up ({e}); the old {have:,} is back in the file but did not start either ({e2})") from None
+        raise PlanFailed(f"{n:,} did not come up ({e}); the old {have:,} is back and running") from None
 
 
 def op_set_budget(p: Plan):
@@ -3102,7 +3265,7 @@ PRESET_OPS = {
     "stop_all": {"target": "engine", "label": "Stop every unit of an engine", "confirm": True},
     "park": {"target": "parkable", "label": "Park"},
     "unpark": {"target": "parkable", "label": "Unpark"},
-    "set_context": {"target": "maya", "value": "context", "label": "Set context"},
+    "set_context": {"target": "context", "value": "context", "label": "Set context", "confirm": True},
     "set_budget": {"target": "maya", "value": "budget", "label": "Set thinking budget"},
     "start_shim": {"target": "shim", "label": "Start a shim"},
     "stop_shim": {"target": "shim", "label": "Stop a shim"},
@@ -3125,6 +3288,8 @@ def preset_targets(kind: str) -> list[str]:
         return [sid for sid, s in INV.servers.items() if s.get("parkable")]
     if kind == "maya":
         return [sid for sid, s in INV.servers.items() if s["driver"] == "maya"]
+    if kind == "context":
+        return [sid for sid, s in INV.servers.items() if context_file(s) and len(s.get("context_choices") or []) > 1]
     if kind == "shim":
         return list(INV.shims)
     if kind == "engine":
@@ -3193,7 +3358,7 @@ def presets_public() -> dict:
             "ops": {op: {**spec, "targets": preset_targets(spec["target"]) if spec["target"] else [],
                          "available": not spec.get("needs") or bool(getattr(INV, spec["needs"]))}
                     for op, spec in PRESET_OPS.items()},
-            "context_choices": {sid: s.get("context_choices") or [] for sid, s in INV.servers.items() if s["driver"] == "maya"}}
+            "context_choices": {sid: INV.servers[sid].get("context_choices") or [] for sid in preset_targets("context")}}
 
 
 OPS = {"make_resident": op_make_resident, "unload": op_unload, "unload_all": op_unload_all, "stop": op_stop, "stop_all": op_stop_all,

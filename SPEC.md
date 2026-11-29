@@ -197,7 +197,8 @@ write is cleanly bounded and the inventory stays read-only to it. **(built 2026-
 `PRESET_OPS` in the agent: seventeen ops; not in it are `preset` (no nesting), the updates and the art
 queue. A step whose op needs a confirmation (`stop`, `stop_all`, `comfy_stop`) gets it from the preset
 having been saved by a person. `GET /api/presets` serves the table with each op's valid targets and the
-Maya context choices, so the editor never carries its own copy of the rules; `POST /api/presets/delete`
+units' context choices (every unit with a config file and more than one size; `set_context` needs a
+confirmation because it restarts a running Basalt or Strata server), so the editor never carries its own copy of the rules; `POST /api/presets/delete`
 removes one. Both are logged like actions. The thinking budget is not in the snapshot: the engine does not
 report it.
 

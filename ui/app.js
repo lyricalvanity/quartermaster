@@ -159,7 +159,7 @@
     const meta = el("div", "c-meta");
     meta.appendChild(el("span", "tag", `:${s.port}`));
     if (s.quant) meta.appendChild(el("span", "tag", s.quant));
-    if (s.context) meta.appendChild(el("span", "tag", fmtK(s.context) + " ctx"));
+    const ctxTag = el("span", "tag", s.context ? fmtK(s.context) + " ctx" : ""); ctxTag.hidden = !s.context; meta.appendChild(ctxTag);
     if (s.vision) meta.appendChild(el("span", "tag vision", "vision"));
     if (s.footprint && s.footprint.vram_gib) meta.appendChild(el("span", "tag", `${s.footprint.vram_gib} GB VRAM · ${s.footprint.ram_gib} GB RAM`));
     c.appendChild(meta);
@@ -169,7 +169,7 @@
     const vit = vitalsEl(); c.appendChild(vit);
     const oll = el("div", "oll-models"); c.appendChild(oll);
     const act = el("div", "c-actions");
-    const refs = { pill, live, oll, act, vit };
+    const refs = { pill, live, oll, act, vit, ctxTag };
     if (s.driver !== "ollama") {
       const mk = el("button", "btn primary", "Make resident");
       mk.onclick = () => action("make_resident", s.id);
@@ -186,12 +186,24 @@
       const un = el("button", "btn small", "Unload all"); un.onclick = () => action("unload", s.id); act.appendChild(un); refs.un = un;
     }
     act.appendChild(el("span", "spacer"));
-    if (s.driver === "maya") {
+    if ((s.context_choices || []).length > 1 && s.config && (s.driver === "maya" || s.driver === "strata")) {
+      // the size the server advertises to every client: written to its own config; a running server takes it at once
       const sel = el("select");
-      (s.context_choices || []).forEach((n) => { const o = el("option", null, fmtK(n)); o.value = n; sel.appendChild(o); });
-      sel.title = "context size (reloads the engine)";
-      sel.onchange = () => action("set_context", s.id, { value: Number(sel.value) });
+      s.context_choices.forEach((n) => { const o = el("option", null, fmtK(n)); o.value = n; sel.appendChild(o); });
+      sel.title = "context size: what this server advertises to every client (written to its config; a running server reloads or restarts to take it)";
+      sel.onchange = async () => {
+        const n = Number(sel.value), i = (STATE && STATE.servers && STATE.servers[s.id]) || {};
+        if (!i.up) { action("set_context", s.id, { value: n }); return; }
+        const how = s.driver === "maya"
+          ? "Maya reloads the model at the new size (about a minute) and puts the old size back if the new one does not start."
+          : "The server restarts to take it and the model loads again; if the new size does not come up, the old one is put back.";
+        const far = s.context_native && n > s.context_native ? ` Past ${fmtK(s.context_native)} the model runs on YaRN, which changes every position, short prompts too.` : "";
+        if (await confirm(`Set ${s.name} to ${fmtK(n)} context?`, how + far)) action("set_context", s.id, { value: n, confirm: true });
+        else paintCtx(s, i, refs, true);
+      };
       act.appendChild(sel); refs.sel = sel;
+    }
+    if (s.driver === "maya") {
       const bud = el("input"); bud.size = 6; bud.title = "thinking budget (0 = off, 256..262144); Enter to set"; bud.placeholder = "budget";
       bud.onkeydown = (e) => { if (e.key === "Enter") action("set_budget", s.id, { value: Number(bud.value) }); };
       act.appendChild(bud); refs.bud = bud;
@@ -203,6 +215,19 @@
     c.onmouseleave = () => { hoverEvict(s.id, false); setHelp(""); };
     cards[s.id] = refs; refs.root = c;
     return c;
+  }
+  // the context a card shows: what the server advertises while it is up, else what its config gives at the next start;
+  // the menu follows it unless someone has it open (force: put it back after a declined change)
+  function paintCtx(s, i, refs, force) {
+    const live = i.up && i.health && i.health.max_context, conf = i.configured_context, shown = live || conf || s.context;
+    if (refs.ctxTag) {
+      refs.ctxTag.hidden = !shown;
+      refs.ctxTag.textContent = shown ? `${fmtK(shown)} ctx${live && conf && conf !== live ? ` · ${fmtK(conf)} at restart` : ""}` : "";
+    }
+    if (refs.sel && (force || document.activeElement !== refs.sel)) {
+      const want = live && s.context_choices.includes(live) ? live : conf;
+      if (want && s.context_choices.includes(want)) refs.sel.value = String(want);
+    }
   }
   function hoverEvict(id, on) {
     if (!STATE) return;
@@ -636,8 +661,12 @@
     for (const h of holders) {
       const u = (INV.units || []).find((x) => x.id === h), i = (st.servers || {})[h] || {};
       if (!u) continue;
+      // the context goes first where it is read at start (a down server only has its file changed), after the load on Maya (a live reload)
+      const ctx = i.health && i.health.max_context && (u.context_choices || []).length > 1 && u.context_choices.includes(i.health.max_context)
+        ? { op: "set_context", target: h, value: i.health.max_context } : null;
+      if (ctx && u.driver !== "maya") steps.push(ctx);
       steps.push({ op: "make_resident", target: h });
-      if (u.driver === "maya" && i.health && i.health.max_context && (u.context_choices || []).includes(i.health.max_context)) steps.push({ op: "set_context", target: h, value: i.health.max_context });
+      if (ctx && u.driver === "maya") steps.push(ctx);
     }
     for (const sh of INV.shims || []) if (st.shims && st.shims[sh.id] && st.shims[sh.id].up) steps.push({ op: "start_shim", target: sh.id });
     if (INV.comfyui && st.comfyui && st.comfyui.up) steps.push({ op: "comfy_start" });
@@ -953,8 +982,8 @@
         if (refs.st) refs.st.disabled = planRunning || i.up;
         if (refs.sp) refs.sp.disabled = planRunning || !i.up;
         if (refs.pk) { refs.pk.textContent = i.parked ? "Unpark" : "Park"; refs.pk.disabled = planRunning; }
-        if (refs.sel && i.health && i.health.max_context && document.activeElement !== refs.sel && (s.context_choices || []).includes(i.health.max_context)) refs.sel.value = String(i.health.max_context);
-        if (refs.sel) refs.sel.disabled = planRunning || !i.up;
+        paintCtx(s, i, refs);
+        if (refs.sel) refs.sel.disabled = planRunning || ["busy", "loading", "starting", "stopping", "reloading"].includes(i.state);
         if (refs.bud) refs.bud.disabled = planRunning || !i.up;
       }
     }
