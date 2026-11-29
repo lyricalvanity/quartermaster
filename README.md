@@ -131,6 +131,7 @@ first time the agent loads it: the original is kept as `inventory.schema1.json` 
 | `engines[]` | one per runtime, in the order the bands appear: `id`, `kind` (`strata`, `maya`, `ollama`, …), `name`, optional `root`, and one version source: `version` (a string), `version_file`, `version_cmd` (argv; the first version-looking token of its output) or `version_url` + `version_path` (a dotted JSON path). All local; read on a click or a reload, cached ten minutes |
 | `units[]` | one per model server: `engine` names its engine; `kind` is `strata`, `strata-launch`, `maya`, `ollama`, `llamacpp` or `llamacpp-router` (one model of a llama.cpp router: `router_model` names it, load and unload go through the router, and the router is never stopped from the page); `start.argv` and `cwd`, or `start.systemd_user` for a server a systemd user unit keeps; `log`; `timeouts`; `footprint`; `legacy: true` folds it into the collapsed band; `config` names the server's own config file, and with it a Basalt, Strata or Maya unit gets the context menu (below) |
 | `units[].context_choices` or `context_max` | the sizes the card's context menu offers (`context_max` = the standard steps 32K to 1M up to that size). `context_native` + `context_extend: "yarn"` (Qwen3.8-Flash-Next: 262144) have Basalt/Strata run YaRN past the trained length, with `rope-scale` = size / native, and drop it at or below |
+| `units[].context_marks` | optional ticks on the card's context bar, `[{"at": tokens, "label": "..."}]`: where a client compacts, say. The bar turns amber at 80% of the first mark (or of the limit) and red past it |
 | `shims[]` | small proxies that front a unit on another port (an Ollama-API shim for an OpenAI-style server, say) |
 | `clients[]` | programs that consume the units (Pi, Codex CLI, Claude Code): executable, version command, and the local URLs their configuration points at. Written by setup; the page's client strip is a later stage |
 | `openwebui` | optional tile, health and version from `url`, moved by one of three drivers: `schtasks` (three named Windows scheduled tasks, `tasks`), `systemd` (`units`), or `docker-compose` (`compose`: `docker`, `project`, `project_dir`, `files`, `service`, `backup_paths`, `backup` = `volume` / `host` / `none`, `backup_root` for `host`, `keep_backups`); `stop_note` and `update_note` word the confirmations |
@@ -154,6 +155,12 @@ confirmation: Maya reloads the model itself through `/api/context`; Basalt and S
 start, so the server is stopped (unloaded first), started and loaded again, and if the new size does not come
 up the old file goes back and the server is started on it. Clients that cache a model's size (a chat
 front end's own context settings) are not touched.
+
+Under the live note each loaded Basalt, Strata or Maya card shows the **context in use** as a bar against the
+limit: the request the server is working on (prompt + tokens written so far), else the last one it finished.
+That is one request's size, not one chat's, so a tick keeps the largest of the last fifteen minutes beside it;
+Basalt also gives the share of its expert cache the tokens' cache has taken since the model loaded
+(`experts −N%`). The figures are the server's own, read from the `/metrics` the agent already polls.
 
 ## Updates and the catalog
 

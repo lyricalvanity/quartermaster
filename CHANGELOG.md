@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Each loaded card shows the context in use**: a thin bar under the live note, against the limit the server
+  advertises, filled to the request it is working on (prompt + tokens written so far) or, between requests, the
+  last one it finished, with the figure beside it. A tick holds the largest of the last fifteen minutes, since a
+  short request from another client would otherwise hide a long chat between its turns; Basalt cards add
+  `experts −N%`, the share of the expert cache the tokens' cache has taken since load. Optional inventory
+  `context_marks` draw ticks of their own (where a client compacts, say), and the bar turns amber at 80% of the
+  first mark and red past it. Nothing new is fetched: the figures come from the `/metrics` the agent already
+  polls (`state.servers.<id>.context_use`). The row keeps its place when a server is down, and nothing on it
+  animates.
+
 - **The context menu on a card sets what the server advertises**, on every Basalt, Strata and Maya unit whose
   inventory entry names its config file, running or not. It used to work only on a running Maya unit (elsewhere
   it was disabled, or offered one size). The choice is written into the server's own config (engine

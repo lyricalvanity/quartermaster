@@ -96,6 +96,17 @@ a.btn.off { opacity: .4; pointer-events: none; }      /* a link to a service tha
 /* two lines are always reserved: the live note wraps while a model works, and the tile must not change height under it */
 .c-live { font-family: var(--mono); font-size: 11px; color: var(--fg2); min-height: 2.8em; }
 .c-live b { color: var(--fg); font-weight: 600; }
+/* context in use: one line under the live note, its place kept while there is nothing to show; nothing animates */
+.c-ctx { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 1.4em; font-family: var(--mono); font-size: 10.5px; color: var(--fg2); }
+.c-ctx.none { visibility: hidden; }
+.cx-bar { position: relative; flex: 0 0 34%; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.cx-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: var(--e1); }
+.cx-fill.near { background: var(--warn); }
+.cx-fill.over { background: var(--bad); }
+.cx-peak, .cx-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+.cx-peak { background: var(--fg2); }
+.cx-mark { background: var(--warn); }
+.cx-text { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
 .btn { background: var(--bg3); border: 1px solid var(--line2); color: var(--fg); padding: 6px 12px; border-radius: 7px; cursor: pointer; }
 .btn:hover { border-color: var(--fg3); }

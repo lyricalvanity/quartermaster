@@ -166,10 +166,18 @@
     const users = usedBy(s.port);
     if (users.length) { const ub = el("div", "c-used", `used by ${users.join(", ")}`); ub.title = "clients whose configuration points at this port"; c.appendChild(ub); }
     const live = el("div", "c-live"); c.appendChild(live);
+    let cx = null;
+    if (s.driver !== "ollama") {
+      // context in use: a bar against the limit, the recent peak as a tick, the inventory's marks as ticks
+      cx = { row: el("div", "c-ctx none"), bar: el("div", "cx-bar"), fill: el("i", "cx-fill"), peak: el("i", "cx-peak"), text: el("span", "cx-text") };
+      cx.bar.append(cx.fill, cx.peak);
+      cx.marks = (s.context_marks || []).filter((m) => m && m.at > 0).map((m) => { const t = el("i", "cx-mark"); t.dataset.at = m.at; t.title = m.label || ""; cx.bar.appendChild(t); return t; });
+      cx.row.append(cx.bar, cx.text); c.appendChild(cx.row);
+    }
     const vit = vitalsEl(); c.appendChild(vit);
     const oll = el("div", "oll-models"); c.appendChild(oll);
     const act = el("div", "c-actions");
-    const refs = { pill, live, oll, act, vit, ctxTag };
+    const refs = { pill, live, oll, act, vit, ctxTag, cx };
     if (s.driver !== "ollama") {
       const mk = el("button", "btn primary", "Make resident");
       mk.onclick = () => action("make_resident", s.id);
@@ -228,6 +236,33 @@
       const want = live && s.context_choices.includes(live) ? live : conf;
       if (want && s.context_choices.includes(want)) refs.sel.value = String(want);
     }
+  }
+  // the context row: what the server is using now (the request it is working on, else its last one) against its limit
+  function paintUse(s, i, cx) {
+    const u = i.context_use;
+    cx.row.classList.toggle("none", !(u && u.used != null && u.limit));
+    if (!u || u.used == null || !u.limit) return;
+    const frac = (n) => Math.max(0, Math.min(1, n / u.limit));
+    const marks = (s.context_marks || []).filter((m) => m && m.at > 0 && m.at <= u.limit).map((m) => m.at);
+    const near = Math.min(u.limit, ...marks);
+    cx.fill.style.transform = `scaleX(${frac(u.used).toFixed(4)})`;
+    cx.fill.classList.toggle("over", u.used >= near);
+    cx.fill.classList.toggle("near", u.used < near && u.used >= 0.8 * near);
+    cx.peak.hidden = !(u.peak > u.used);
+    if (u.peak > u.used) cx.peak.style.left = `${(frac(u.peak) * 100).toFixed(2)}%`;
+    for (const t of cx.marks) { const at = Number(t.dataset.at); t.hidden = at > u.limit; t.style.left = `${(frac(at) * 100).toFixed(2)}%`; }
+    const pct = u.used * 100 / u.limit;
+    const bits = [`${fmtK(u.used)}/${fmtK(u.limit)} ${pct < 1 && u.used ? "<1" : Math.round(pct)}%`];
+    if (u.peak > u.used) bits.push(`peak ${fmtK(u.peak)}`);
+    if (u.experts_given_pct >= 1) bits.push(`−${Math.round(u.experts_given_pct)}% experts`);
+    cx.text.textContent = bits.join(" · ");
+    cx.row.title = [
+      `context in use: ${u.used.toLocaleString()} of ${u.limit.toLocaleString()} tokens, ${u.source === "live" ? "the request it is working on (prompt + written so far)" : "its last request (prompt + answer)"}.`,
+      "One request's size, not one chat's: a request from another client shows its own size until the long chat's next turn.",
+      u.peak > u.used ? `The tick is the largest in the last ${Math.round(u.peak_window_s / 60)} min: ${u.peak.toLocaleString()}.` : "",
+      u.experts_given_pct != null ? `The tokens' cache has taken ${u.experts_given_pct}% of the expert cache since the model loaded.` : "",
+      ...(s.context_marks || []).filter((m) => m && m.at > 0).map((m) => `Mark at ${m.at.toLocaleString()}: ${m.label || ""}`),
+    ].filter(Boolean).join("\n");
   }
   function hoverEvict(id, on) {
     if (!STATE) return;
@@ -970,6 +1005,7 @@
         lv.push(`sleeps after ${i.idle_sleep_s >= 120 ? Math.round(i.idle_sleep_s / 60) + " min" : i.idle_sleep_s + " s"} idle`);
       }
       refs.live.innerHTML = lv.join(" &nbsp; ");
+      if (refs.cx) paintUse(s, i, refs.cx);
       serverVitals(refs.vit, s, i);
       if (s.driver === "ollama") {
         refs.oll.innerHTML = "";

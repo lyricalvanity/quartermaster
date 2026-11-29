@@ -878,6 +878,7 @@ class State:
             self.parked.add("orca-q8")
         self.transient: dict[str, str] = {}      # id -> "starting" | "loading" | "unloading" | "stopping" set by plans
         self.history: dict[str, list] = {}       # id -> [(t, tok_s)] for the sparkline
+        self.ctx_seen: dict[str, list] = {}      # id -> [(t, tokens)] of context in use, for the recent peak
         self.procs: dict = {}                    # the last poll's engine processes, for a probe that wants a pid
         self.gpu_history: list = []
 
@@ -1000,7 +1001,7 @@ class State:
                                                    for r in reqs[-5:]]
                         eng = m.get("engine") or {}
                         info["engine"] = {k: eng.get(k) for k in ("context", "kv", "vram_slots", "ram_slots", "vram_gb", "ram_gb",
-                                                                  "expert_slots", "cpu_threads", "mtp", "kv_gb", "version",
+                                                                  "expert_slots", "expert_slots_primary", "cpu_threads", "mtp", "kv_gb", "version",
                                                                   "ram_experts", "cpu_experts", "expert_total") if eng.get(k) is not None}
                         if "context" not in info["engine"] and eng.get("max_context"):
                             info["engine"]["context"] = eng["max_context"]       # Basalt names it max_context
@@ -1045,6 +1046,41 @@ class State:
             pass
         return info
 
+    CTX_PEAK_S = 900                             # the bar's peak mark looks back this far
+
+    def context_use(self, sid: str, info: dict, now: float) -> dict | None:
+        """How much of its context a loaded server is using, as its own figures give it: the request it is working
+        on (prompt + tokens written so far), else the last one it finished. That is one request's, not one chat's:
+        a small request from another client shows small until the long chat's next turn, which is why the largest
+        figure of the last CTX_PEAK_S seconds rides beside it. Basalt also says how much of its expert cache the
+        tokens' cache has taken (expert_slots against the slots it had at load); Maya's cache is fixed. None
+        when nothing is loaded or the server gives no figures."""
+        seen = self.ctx_seen.setdefault(sid, [])
+        lim = (info.get("health") or {}).get("max_context") or (info.get("engine") or {}).get("context")
+        if not info.get("loaded") or not isinstance(lim, int) or lim <= 0:
+            seen.clear()
+            return None
+        live, last = info.get("live") or {}, info.get("last_request") or {}
+        num = lambda v: v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None  # noqa: E731
+        used, source = None, None
+        prompt = num(live.get("prompt_tokens")) or num(live.get("prompt_total"))
+        if info.get("busy") and prompt is not None:
+            used, source = prompt + (num(live.get("generated")) or 0), "live"
+        elif num(last.get("prompt_tokens")) is not None:
+            used, source = last["prompt_tokens"] + (num(last.get("output_tokens")) or 0), "last"
+        if used is not None:
+            seen.append((now, used))
+        del seen[:-2000]
+        while seen and seen[0][0] < now - self.CTX_PEAK_S:
+            seen.pop(0)
+        out = {"used": used, "limit": lim, "source": source, "peak": max((u for _, u in seen), default=None),
+               "peak_window_s": self.CTX_PEAK_S}
+        eng = info.get("engine") or {}
+        have, full = num(eng.get("expert_slots")), num(eng.get("expert_slots_primary"))
+        if have is not None and full:
+            out["experts_given_pct"] = round(max(0, full - have) * 100 / full, 1)
+        return out
+
     def poll_once(self):
         snap = {"time": time.time(), "servers": {}, "warnings": []}
         try:
@@ -1079,6 +1115,7 @@ class State:
                 info["state"] = tr
             info["parked"] = sid in self.parked
             info["configured_context"] = configured_context(s)
+            info["context_use"] = self.context_use(sid, info, snap["time"])
             snap["servers"][sid] = info
             # sparkline history (tok/s while busy, else 0)
             hist = self.history.setdefault(sid, [])
