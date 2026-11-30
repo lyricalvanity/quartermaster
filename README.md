@@ -207,8 +207,10 @@ When the update only fast-forwards, **Update to …** applies it:
   new one does not come up.
 
 **Roll back to …** undoes it. With nothing supervising the agent (started by hand), the update moves the code and
-the page asks for a restart. Windows restarts and a rewritten upstream are still by hand; the card says how
-([docs/self-update.md](docs/self-update.md)).
+the page asks for a restart. On Windows, with no supervisor, the agent hands over to a detached helper and exits;
+the helper starts the new one and watches it the same way. A rewritten upstream is still by hand; the card says how
+([docs/self-update.md](docs/self-update.md)). `python tools/selfupdate_bench.py` runs every update case against a
+disposable install with an agent of its own.
 
 **Clients** (Pi, Codex CLI, Claude Code) are a strip under the bands, not cards: version, the local ports
 their configuration points at, a menu with the update entries. A unit card says `used by Pi` when a

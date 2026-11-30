@@ -1,8 +1,9 @@
 # Updating Quartermaster itself: specification (draft, 2026-11-24)
 
-*Status: stages 1 and 2 are built (2026-11-24): the check, the context card and the `self` block; the update and
-rollback for paths B and C, through a systemd user unit or by hand. Windows restarts (3), the rewritten-upstream reset
-(4) and the agent's own container, hooks and flag steps (5) are design. The owner's decisions are in section 12.*
+*Status: stages 1 to 3 are built (2026-11-24): the check, the context card and the `self` block; the update and
+rollback for paths B and C, through a systemd user unit, by respawning an agent nothing supervises (Windows), or by
+hand. Respawn is tested on Linux only, so far. The rewritten-upstream reset (4) and the agent's own container, hooks
+and flag steps (5) are design. The owner's decisions are in section 12.*
 
 ## 1. Purpose
 
@@ -251,7 +252,7 @@ container again if it was rebuilt. Root steps the owner took are not undone; the
 |---|---|
 | 1 | Context probe, `check_self`, `self` in the state, the brand menu and context card; `qm detect` writes the `self` block. No apply. **Built 2026-11-24**, notes below. |
 | 2 | Apply for paths B and C: preflight with `--selftest`, the helper, `systemd-user` and `none`; rollback. **Built 2026-11-24**, notes below. |
-| 3 | `respawn` on Windows. |
+| 3 | `respawn` on Windows. **Built 2026-11-24**, tested on Linux; notes below. |
 | 4 | Path D, with the tree-accounting proof. |
 | 5 | Container staleness and rebuild; the flags (root step, launcher with `qm setup --launchers`, font map, schema, catalog, hooks, sensitive paths); `require_signed`. |
 
@@ -365,6 +366,45 @@ one:
   set;
 - the whole flow in the page: check, Update, confirm, restart, the bar, Reload, Roll back offered.
 
-The stage-1 bench still passes. Not exercised: a real update of the real installation, which waits for a real
-upstream commit.
+The stage-1 bench still passes. **The real installation, 2026-11-29:** nine commits upstream, path C, through
+`qm self update`. It made the backup, moved the checkout, passed the preflight, and restarted through the transient
+unit; the agent reported the new head a second after the restart. Its uncommitted work was stashed first, since a
+dirty tree is path F, and put back afterwards.
+
+### Stage 3, as built (2026-11-24)
+
+**Respawn.** For an agent nothing supervises, the update hands over in this order:
+1. it writes into the record how to start the agent again: the same interpreter (`pythonw` when it runs under it),
+   script and arguments, and `QM_HOME` and `QM_PORT`;
+2. it starts the helper detached, in a session of its own (on Windows: `DETACHED_PROCESS`, its own process group,
+   and `CREATE_BREAKAWAY_FROM_JOB`, retried without it when a job forbids breakaway);
+3. it stops serving and exits 1.5 seconds later.
+
+The helper waits up to 30 seconds for the port to come free. If it never does, the old agent is still serving the old
+code: the helper puts the checkout back under it and changes nothing else. Once the port is free, the helper starts the
+new agent detached, with its output kept as `agent-new.out` beside the record, and watches it as under systemd. If the
+new head never reports, the helper ends the process it started, resets, restores, starts the old version
+(`agent-old.out`) and watches for that. The page reconnects as it does after any restart.
+
+**The block check.** A `respawn` block matches an agent nothing supervises: the Windows launcher (`pythonw`, no
+console), or a terminal. A respawn block on an agent a systemd unit keeps is a mismatch, because respawning it would
+start a second agent beside the one the unit restarts.
+
+**The bench is in the repository:** `tools/selfupdate_bench.py`. It builds, in a temporary folder, a bare clone of the
+checkout, an author's clone carrying the uncommitted changes under test, and an install with its own home and an agent
+on a free port. It runs these cases through the agent's API:
+- page only; agent code with a restart;
+- rollback, and forward again;
+- a syntax error the preflight stops;
+- a version that refuses to start, rolled back by the helper;
+- changes after the check; no confirm; another agent on the checkout.
+
+Its inventory is the example's with every engine, unit, client and service removed, so its agent polls nothing on the
+machine. On Linux it runs either restart mode; on Windows, respawn.
+
+**Results.** On a Linux laptop, 14 of 14 cases pass in each mode. In respawn mode the new agent answered with the new
+head one to two seconds after the old one exited; the crash case rolled back in about 65 seconds.
+
+**Not run yet:** Windows. That covers `pythonw`, the creation flags and job breakaway, and the port being released by
+an exiting process there. `python tools/selfupdate_bench.py` on a Windows checkout is the test.
 

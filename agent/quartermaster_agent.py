@@ -1943,13 +1943,26 @@ def _self_move(p: Plan, kind: str, frm: str, to: str, path: str, restart: bool, 
                          + (f"back at {frm[:7]}" if back_ok else f"NOT back ({back}): run git reset --hard {frm[:7]}"))
     p.done_step(st, f"it serves, and reports {(out.get('head') or '?')[:7]}")
     via = (blk.get("restart") or {}).get("via")
+    if via == "respawn":
+        st = p.step("Restart: this agent hands over and exits",
+                    "a helper started apart from it waits for the port, starts the new agent, watches for the new head, and rolls back if it does not come")
+        selfupdate.record(folder, respawn=selfupdate.respawn_spec(ROOT))
+        ok, out = selfupdate.hand_over(folder, "respawn")
+        if not ok:
+            selfupdate.reset(ROOT, frm)
+            selfupdate.record(folder, state="done", result="failed", error=f"helper: {out}", ended=time.time())
+            raise PlanFailed(f"the helper did not start ({out}); the checkout is back at {frm[:7]}")
+        selfupdate.record(folder, state="handed over")
+        p.done_step(st, f"handed to {out}: this agent exits in a moment, and the page reconnects to the new one")
+        exit_soon()
+        return
     if via != "systemd-user":
         _self_finish_without_restart(p, folder, "moved; restart pending",
                                      f"the code is at {to[:7]}, but this agent is still the old one: nothing restarts it here, so restart it yourself")
         return
     unit = blk["restart"].get("unit")
     st = p.step(f"Restart through {unit}", "a helper in its own transient unit restarts it, watches for the new head, and rolls back if it does not come")
-    ok, out = selfupdate.hand_over(folder)
+    ok, out = selfupdate.hand_over(folder, "systemd-user")
     if not ok:
         selfupdate.reset(ROOT, frm)
         selfupdate.record(folder, state="done", result="failed", error=f"systemd-run: {out}", ended=time.time())
@@ -1959,7 +1972,7 @@ def _self_move(p: Plan, kind: str, frm: str, to: str, path: str, restart: bool, 
 
 
 def op_apply_self(p: Plan):
-    """Update Quartermaster itself (docs/self-update.md, stage 2): paths B and C, to the commit the last check found."""
+    """Update Quartermaster itself (docs/self-update.md, stages 2 and 3): paths B and C, to the commit the last check found."""
     if not p.args.get("confirm"):
         raise PlanFailed("apply_self changes this installation: send confirm=true")
     rec, blk = UPDATES.get(selfupdate.ID), INV.data.get("self")
@@ -1988,8 +2001,6 @@ def op_rollback_self(p: Plan):
         raise PlanFailed("there is no update to roll back from this head (the checkout moved since, or the last update did not finish)")
     if selfupdate.dirty_tracked(ROOT):
         raise PlanFailed("uncommitted changes: " + ", ".join(selfupdate.dirty_tracked(ROOT)[:6]))
-    if (INV.data.get("self") or {}).get("restart", {}).get("via") == "respawn":
-        raise PlanFailed("restarting on Windows comes in a later stage: roll back by hand with git reset --hard " + last["from"][:7])
     _self_quiet()
     restart = any(p_.startswith(selfupdate.AGENT_PATHS) for _, p_ in selfupdate.changed_paths(ROOT, last["from"], last["to"]))
     rec_last = selfupdate.record(last["folder"])
@@ -3701,13 +3712,32 @@ def selftest() -> int:
     return 0 if out["ok"] else 1
 
 
+HTTPD: ThreadingHTTPServer | None = None
+
+
+def exit_soon(delay: float = 1.5) -> None:
+    """After a respawn hand-over (docs/self-update.md, stage 3): stop serving and end this process, so the helper
+    finds the port free and starts the new agent. The delay lets the plan's last step reach whoever is watching."""
+    def go():
+        time.sleep(delay)
+        log("exiting for an update: a helper starts the new agent once the port is free")
+        try:
+            if HTTPD:
+                HTTPD.shutdown()
+                HTTPD.server_close()
+        finally:
+            os._exit(0)
+    threading.Thread(target=go, daemon=True).start()
+
+
 def main():
+    global HTTPD
     if SELFTEST:
         sys.exit(selftest())
     threading.Thread(target=STATE.loop, daemon=True).start()
     threading.Thread(target=OWUI_WATCH.loop, daemon=True).start()
     threading.Thread(target=COMFY_WATCH.loop, daemon=True).start()
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server = HTTPD = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     log(f"quartermaster agent on http://{HOST}:{PORT} ({len(INV.servers)} servers, ui {UI_DIR})")
     try:

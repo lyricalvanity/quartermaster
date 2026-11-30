@@ -1,6 +1,6 @@
-"""Updating Quartermaster itself (docs/self-update.md), stages 1 and 2: what this installation is, what an update of
+"""Updating Quartermaster itself (docs/self-update.md), stages 1 to 3: what this installation is, what an update of
 it takes, and the update for the paths that only fast-forward (B, no restart; C, a restart through a systemd user unit,
-or none). The check is read-only apart from its `git fetch`, which is the click. Every step the agent does not take
+by respawning an agent nothing supervises, or none). The check is read-only apart from its `git fetch`, which is the click. Every step the agent does not take
 yet carries the command that does it by hand.
 
   state(root, cache)                    the version and head, cheap enough for every snapshot
@@ -350,7 +350,9 @@ def verify(block: dict | None, root: Path, ctx: dict) -> list[str]:
     if co["upstream"] and (block.get("remote"), block.get("branch")) != (co["remote"], co["remote_branch"]):
         out.append(f"self names {block.get('remote')}/{block.get('branch')}, but the checkout follows {co['upstream']}")
     want, live = (block.get("restart") or {}), ctx["supervisor"]
-    if want.get("via") and want.get("via") != live.get("via"):
+    if want.get("via") == "respawn" and live.get("via") in ("respawn", "none"):
+        pass                                            # nothing supervises it: the helper starts it again either way
+    elif want.get("via") and want.get("via") != live.get("via"):
         out.append(f"self.restart says {want.get('via')}, but this agent is kept by: {live.get('detail')}")
     elif want.get("via") == "systemd-user" and want.get("unit") and want.get("unit") != live.get("unit"):
         out.append(f"self.restart names {want['unit']}, but this agent runs in {live.get('unit')}")
@@ -535,8 +537,8 @@ def steps(rec: dict, ctx: dict, block: dict | None, root: Path) -> list[dict]:
         if via == "systemd-user":
             out.append({"who": "agent", "text": f"restart through {unit}, from a helper outside its control group", "cmd": f"systemctl --user restart {unit}"})
         elif via == "respawn":
-            out.append({"who": "agent", "text": "start the new agent once the old one has let go of its port "
-                        "(by hand: end pythonw running quartermaster_agent.py in Task Manager, then run Quartermaster Agent.cmd)"})
+            out.append({"who": "agent", "text": "restart: this agent exits, and a helper started apart from it waits for the port and starts the new one "
+                        "(by hand: end the process running quartermaster_agent.py, then start it as you did: on Windows, Quartermaster Agent.cmd)"})
         else:
             out.append({"who": "you", "text": "restart the agent: nothing supervises it here, so the update stops after the code moves"})
         out.append({"who": "agent", "text": f"watch until the agent reports {short}; roll back by itself if it does not come up", "cmd": "qm status"})
@@ -644,11 +646,9 @@ def blocker(rec: dict, block: dict | None) -> str | None:
     if (rec.get("context") or {}).get("others"):
         return "another agent runs from this checkout"
     via = (block.get("restart") or {}).get("via")
-    if rec.get("restart") and via == "respawn":
-        return "restarting on Windows comes in a later stage"
     if rec.get("restart") and via == "systemd-user" and not shutil.which("systemd-run"):
         return "systemd-run is not on PATH, so the restart cannot run outside the agent's unit"
-    if rec.get("restart") and via not in ("systemd-user", "none"):
+    if rec.get("restart") and via not in ("systemd-user", "respawn", "none"):
         return f"no restart the agent can take ({via})"
     return None
 
@@ -676,6 +676,8 @@ def ready(root: Path, rec: dict | None, block: dict | None) -> str | None:
     live, want = supervisor(), (block.get("restart") or {})
     if rec.get("restart") and want.get("via") == "systemd-user" and (live.get("via"), live.get("unit")) != ("systemd-user", want.get("unit")):
         return f"the self block says {want.get('unit')}, but this agent is kept by: {live.get('detail')}"
+    if rec.get("restart") and want.get("via") == "respawn" and live.get("via") not in ("respawn", "none"):
+        return f"the self block says respawn, but this agent is kept by: {live.get('detail')} (it would start a second one)"
     return None
 
 
@@ -754,13 +756,49 @@ def preflight(root: Path, timeout: int = 180) -> tuple[bool, dict]:
     return out["ok"], out
 
 
-def hand_over(folder: Path) -> tuple[bool, str]:
-    """Start the helper copy in a transient user unit, outside the agent's control group: the agent's own restart
-    kills everything in its group (KillMode=control-group), a child of the agent included."""
-    unit = f"qm-selfupdate-{Path(folder).name}"
-    rc, o, e = run(["systemd-run", "--user", "--collect", "--unit", unit, "--quiet", sys.executable,
-                    Path(folder) / "selfupdate_helper.py", folder], timeout=30)
-    return rc == 0, (o + e).strip()[-300:] or unit
+# Windows creation flags for a helper that must outlive the agent: no console, its own process group, and out of any
+# job the agent is in (a job that kills its processes when it closes would take the helper with the agent)
+DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB = 0x00000008, 0x00000200, 0x01000000
+
+
+def respawn_spec(root: Path) -> dict:
+    """How to start this agent again: the same interpreter (pythonw on Windows when it runs under it), script and
+    arguments, and the environment that places it (QM_HOME, QM_PORT)."""
+    return {"argv": [sys.executable, str(Path(root) / "agent" / "quartermaster_agent.py"), *[a for a in sys.argv[1:] if a != "--selftest"]],
+            "cwd": str(Path(root) / "agent"), "env": {k: os.environ[k] for k in ("QM_HOME", "QM_PORT") if os.environ.get(k)},
+            "pid": os.getpid()}
+
+
+def spawn_detached(argv: list, cwd=None, env=None, out=None) -> subprocess.Popen:
+    """A process that outlives this one: its own session on Linux; detached, in its own group and out of any job on
+    Windows (where breakaway is refused, without it)."""
+    kw = {"cwd": cwd, "env": env, "stdin": subprocess.DEVNULL, "stdout": out or subprocess.DEVNULL, "stderr": subprocess.STDOUT}
+    if not host.WINDOWS:
+        return subprocess.Popen([str(a) for a in argv], start_new_session=True, **kw)
+    try:
+        return subprocess.Popen([str(a) for a in argv], creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB, **kw)
+    except OSError:                                     # a job that forbids breakaway: detached all the same
+        return subprocess.Popen([str(a) for a in argv], creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, **kw)
+
+
+def hand_over(folder: Path, via: str) -> tuple[bool, str]:
+    """Start the helper copy where the agent's own end cannot reach it.
+    systemd-user: in a transient user unit, outside the agent's control group (the agent's restart kills its whole
+    group, KillMode=control-group, a child of the agent included).
+    respawn: detached, in a session of its own; the agent then exits, and the helper starts the new one."""
+    helper = Path(folder) / "selfupdate_helper.py"
+    if via == "systemd-user":
+        unit = f"qm-selfupdate-{Path(folder).name}"
+        rc, o, e = run(["systemd-run", "--user", "--collect", "--unit", unit, "--quiet", sys.executable, helper, folder], timeout=30)
+        return rc == 0, (o + e).strip()[-300:] or unit
+    py = Path(sys.executable)
+    if host.WINDOWS and py.name.lower() == "python.exe" and py.with_name("pythonw.exe").exists():
+        py = py.with_name("pythonw.exe")                # no console window for the helper
+    try:
+        proc = spawn_detached([py, helper, folder], cwd=str(folder))
+    except OSError as e:
+        return False, str(e)
+    return True, f"helper process {proc.pid}"
 
 
 _LAST: dict = {}

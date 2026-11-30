@@ -1,9 +1,10 @@
-"""The hand-over for updating Quartermaster itself (docs/self-update.md, stage 2).
+"""The hand-over for updating Quartermaster itself (docs/self-update.md, stages 2 and 3).
 
 The agent copies this file, from the tree it is still running, into the update's backup folder, and starts that copy
-in a transient systemd user unit of its own. Two reasons. The agent's unit kills its whole control group when it
-restarts, so a child of the agent would die with it. And a copy of the old tree's helper cannot be broken by the new
-tree, which is the one under test.
+where the agent's own end cannot reach it: a transient systemd user unit (restart via systemd-user: the agent's unit
+kills its whole control group when it restarts, a child of the agent included), or a detached process of its own
+(restart via respawn: nothing supervises the agent, so it exits and this starts the new one). A copy of the old tree's
+helper cannot be broken by the new tree, which is the one under test.
 
   python selfupdate_helper.py <backup folder>
 
@@ -20,6 +21,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -27,6 +29,8 @@ import urllib.request
 from pathlib import Path
 
 GIT_ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "LC_ALL": "C"}
+WINDOWS = os.name == "nt"
+DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB = 0x00000008, 0x00000200, 0x01000000
 
 
 class Run:
@@ -87,14 +91,73 @@ def watch(r: Run, want: str, seconds: float) -> bool:
     return False
 
 
-def restart(r: Run) -> bool:
+def port_free(port: int, seconds: float) -> bool:
+    """True once nothing answers on 127.0.0.1:port (the old agent has let go of it)."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            with socket.create_connection(("127.0.0.1", int(port)), timeout=1):
+                pass
+        except OSError:
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def spawn(r: Run, label: str):
+    """Start the agent as the record's respawn spec says, detached, its output kept beside the record."""
+    spec = r.rec["respawn"]
+    out = open(r.dir / f"agent-{label}.out", "ab")
+    kw = {"cwd": spec.get("cwd"), "env": {**os.environ, **(spec.get("env") or {})}, "stdin": subprocess.DEVNULL, "stdout": out, "stderr": subprocess.STDOUT}
+    try:
+        if not WINDOWS:
+            return subprocess.Popen(spec["argv"], start_new_session=True, **kw)
+        try:
+            return subprocess.Popen(spec["argv"], creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB, **kw)
+        except OSError:
+            return subprocess.Popen(spec["argv"], creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP, **kw)
+    finally:
+        out.close()
+
+
+def restart(r: Run, label: str = "new"):
+    """systemd-user: restart the unit. respawn: wait for the old agent to let go of the port, then start one.
+    Returns the process started (respawn), True (the unit restarted), or False."""
+    if r.rec["restart"]["via"] == "respawn":
+        if not port_free(r.rec["port"], float(r.rec.get("port_wait_s", 30))):
+            r.say(f"port {r.rec['port']} is still taken after {r.rec.get('port_wait_s', 30)} s: the old agent did not let go")
+            return False
+        try:
+            proc = spawn(r, label)
+        except OSError as e:
+            r.say(f"could not start the agent: {e}")
+            return False
+        r.say(f"started the agent as process {proc.pid} ({label})")
+        r.save(**{f"pid_{label}": proc.pid})
+        return proc
     unit = r.rec["restart"]["unit"]
     rc, out = run(["systemctl", "--user", "restart", unit], timeout=90)
     r.say(f"systemctl --user restart {unit}: rc {rc}{(' · ' + out[-200:]) if out else ''}")
     return rc == 0
 
 
-def journal_tail(r: Run) -> list[str]:
+def stop_started(r: Run, proc) -> None:
+    """End an agent this helper started and that did not come up properly (respawn only: it is this helper's own)."""
+    if hasattr(proc, "poll") and proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        r.say(f"ended the process it had started ({proc.pid})")
+
+
+def journal_tail(r: Run, label: str = "new") -> list[str]:
+    if r.rec["restart"]["via"] == "respawn":
+        try:
+            return (r.dir / f"agent-{label}.out").read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
+        except OSError as e:
+            return [f"no output kept: {e}"]
     unit = r.rec["restart"]["unit"]
     rc, out = run(["journalctl", "--user", "-u", unit, "-n", "40", "--no-pager", "-o", "cat"], timeout=30)
     return out.splitlines()[-40:] if rc == 0 else [f"journalctl: {out[-200:]}"]
@@ -132,19 +195,28 @@ def main(folder: str) -> int:
     want, back = rec["to"], rec["from"]
     r.save(state="restarting", helper_pid=os.getpid())
     time.sleep(float(rec.get("settle_s", 1.5)))               # let the agent's plan finish and the page see it done
-    r.say(f"moving the running agent from {back[:7]} to {want[:7]}")
-    if restart(r) and watch(r, want, float(rec.get("watch_s", 60))):
+    r.say(f"moving the running agent from {back[:7]} to {want[:7]} ({rec['restart']['via']})")
+    started = restart(r, "new")
+    if started is False and rec["restart"]["via"] == "respawn" and head_reported(rec) == back:
+        # the old agent never let go: it still serves the old code, so the checkout goes back under it and nothing else changes
+        rc, out = run(["git", "-C", rec["root"], "reset", "--hard", back], env=GIT_ENV)
+        r.say(f"git reset --hard {back[:7]}: rc {rc}; the old agent keeps running")
+        r.save(state="done", result="failed", error="the old agent did not let go of its port; nothing changed", ended=time.time())
+        return 1
+    if started and watch(r, want, float(rec.get("watch_s", 60))):
         r.save(state="done", result="updated", ended=time.time())
         return 0
     r.say(f"the agent did not report {want[:7]} in time: putting {back[:7]} back")
-    r.save(state="rolling back", failure_log=journal_tail(r))
+    r.save(state="rolling back", failure_log=journal_tail(r, "new"))
+    if rec["restart"]["via"] == "respawn":
+        stop_started(r, started)
     rc, out = run(["git", "-C", rec["root"], "reset", "--hard", back], env=GIT_ENV)
     r.say(f"git reset --hard {back[:7]}: rc {rc}{(' · ' + out[-200:]) if out else ''}")
     restore_files(r)
-    if rc == 0 and restart(r) and watch(r, back, float(rec.get("watch_s", 60))):
+    if rc == 0 and restart(r, "old") and watch(r, back, float(rec.get("watch_s", 60))):
         r.save(state="done", result="rolled back", ended=time.time())
         return 1
-    r.save(state="done", result="rollback failed", ended=time.time(), failure_log_after=journal_tail(r))
+    r.save(state="done", result="rollback failed", ended=time.time(), failure_log_after=journal_tail(r, "old"))
     r.say("the old version did not come back either: the agent needs a hand (see failure_log)")
     return 2
 

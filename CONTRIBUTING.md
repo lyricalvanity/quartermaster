@@ -33,6 +33,9 @@ fallback in `OWNER_DEFAULT`. Everything that moves stops under `prefers-reduced-
 
 **Platform code** goes in `agent/platform_host.py`, with a Windows and a Linux branch.
 
+**Updating Quartermaster itself** (`agent/selfupdate.py`, `agent/selfupdate_helper.py`, the self ops): run
+`python tools/selfupdate_bench.py` before committing. It tests the working tree's changes against a disposable install.
+
 Standard library only in the agent; no build step in the page.
 
 **Versions** are `MAJOR.MINOR.PATCH` in `VERSION`, with a `## x.y.z - date` section in `CHANGELOG.md` and an

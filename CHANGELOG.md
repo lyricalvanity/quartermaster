@@ -247,7 +247,16 @@
   With nothing supervising the agent, it moves the code and says to restart by hand. Roll back to … (or `qm self
   rollback`) undoes the last update the same way. The state reports `running`, the head the agent started from, and
   `restart_due`. A bar asks for a reload when the page changed, or for a restart when the code changed and nothing
-  restarted it. Windows restarts and a rewritten upstream are still by hand.
+  restarted it. A rewritten upstream is still by hand.
+- **Updating Quartermaster on Windows** (stage 3), and anywhere nothing supervises the agent. A `self.restart.via`
+  of `respawn` hands over to a helper started detached and out of the agent's job; the agent then exits. The helper
+  waits for the port to come free, starts the new agent the way the old one was started (interpreter, arguments,
+  `QM_HOME`, `QM_PORT`), watches, and rolls back the same way if the new one does not come up. If the old agent never
+  lets go of the port, the checkout goes back under it and nothing else changes. Tested on Linux; not yet run on
+  Windows.
+- `tools/selfupdate_bench.py`: a disposable install with an agent of its own, driven through every update case (page
+  only, agent restart, rollback, preflight failure, a version that will not start, refusals), in either restart mode.
+  Its inventory names no engine or service, so nothing else on the machine is touched.
 - The page's own files (HTML, scripts, stylesheets) are served `no-store`, by the agent and by the container's
   nginx. With `no-cache`, a Firefox-based browser restoring a session after a restart showed a tab's stored copy
   without asking the server, so the tab ran the page from before an update against the updated agent. Fonts and
