@@ -238,17 +238,19 @@
 /* Nerves Concord: fuzzy phosphor lines behind the honeycomb, as on the garage menu, sliding right across a concave
    screen. The tile (concord-phosphor) is laid on 24 flat panels round an upright axis in front of the screen, held in
    perspective, so the band is flattest in the middle and stands taller towards the sides; each panel slides its share
-   of the tile right by transform, so the compositor does it all. The root keeps only the dark ground; everything else
-   the ground had but the grid (the honeycomb, on a backing that hides the lines behind its cells, the scan lines, the
-   vignette and the halo) stands still above the lines, with the band's ends fading into the ground. The lamps (#pulse)
-   stay over all of it. tools/make_concord_phosphor.py draws the tile and the backing and writes the panels below. */
+   of the tile right by transform, so the compositor does it all, thirty steps a second rather than every frame,
+   since each move composes the whole band again (half the cost, measured in Zen). The root keeps only the dark
+   ground; everything else the ground had but the grid (the honeycomb, on a backing that hides the lines behind its
+   cells, the scan lines, the vignette and the halo) stands still above the lines, with the band's ends fading into
+   the ground. The lamps (#pulse) stay over all of it. tools/make_concord_phosphor.py draws the tile and the backing
+   and writes the panels below. */
 :root[data-theme="concord"] { background: var(--g0); }
 :root[data-theme="concord"] #scene { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -2; overflow: hidden; pointer-events: none; contain: strict; }
 :root[data-theme="concord"] #scene i { display: none; }
 /* ==== concord phosphor: begin (tools/make_concord_phosphor.py writes this) ==== */
   :root[data-theme="concord"] #scene { perspective: 60.00vw; perspective-origin: 50% 52%; }
   :root[data-theme="concord"] #scene i:nth-child(-n+24) { display: block; position: absolute; left: calc(50% - 1.8310vw); top: calc(52% - 29.0vh); width: calc(3.6621vw + 1px); height: 58vh; overflow: hidden; backface-visibility: hidden; }
-  :root[data-theme="concord"] #scene i:nth-child(-n+24)::before { content: ""; position: absolute; top: 0; left: -145.000vh; width: calc(100% + 145.000vh); height: 100%; background: url("img/concord-phosphor.webp") 0 0 / auto 100% repeat-x; animation: nc-drift 40s linear infinite; }
+  :root[data-theme="concord"] #scene i:nth-child(-n+24)::before { content: ""; position: absolute; top: 0; left: -145.000vh; width: calc(100% + 145.000vh); height: 100%; background: url("img/concord-phosphor.webp") 0 0 / auto 100% repeat-x; animation: nc-drift 40s steps(1200) infinite; }
   :root[data-theme="concord"] #scene i:nth-child(1) { transform: translateZ(38.4722vw) rotateY(62.7425deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(1)::before { background-position-x: 0.0000vw; }
   :root[data-theme="concord"] #scene i:nth-child(2) { transform: translateZ(38.4722vw) rotateY(57.2866deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(2)::before { background-position-x: -3.6621vw; }
   :root[data-theme="concord"] #scene i:nth-child(3) { transform: translateZ(38.4722vw) rotateY(51.8308deg) translateZ(-38.4722vw); } :root[data-theme="concord"] #scene i:nth-child(3)::before { background-position-x: -7.3241vw; }
