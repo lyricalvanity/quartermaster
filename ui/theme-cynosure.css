@@ -12,7 +12,7 @@
      lit mainframe screen is written in.
    One thing moves that MU/TH/UR has not: the Blackwall's residue, which app.js draws over the page.
    Everything is scoped to the theme; fonts are ones that ship with Windows and Office (no downloads). */
-@keyframes cy-trace { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+@keyframes cy-sweep { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @keyframes cy-blink { 50% { opacity: 0; } }
 @keyframes cy-roll { from { transform: translateY(-30vh); } to { transform: translateY(130vh); } }
 
@@ -52,15 +52,20 @@
   body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
     background: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 1px, transparent 1px 3px),
                 radial-gradient(ellipse at center, transparent 62%, rgba(0,0,0,.45) 100%); }
-  /* the refresh bar that rolls down a tube picture, as MU/TH/UR's does */
+  /* The refresh bar that rolls down a tube picture, as MU/TH/UR's does. It moves by transform alone, as the
+     vitals sweep below does, and nothing else in this theme may move smoothly any other way: the browser slides
+     such a thing over the page it has already painted, where anything else has the page painted again for every
+     frame (app.js, above residueTick, has the prices). */
   body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 22vh; pointer-events: none; z-index: 59;
     background: linear-gradient(transparent, rgba(255,150,140,.04) 45%, rgba(255,150,140,.075) 50%, transparent);
     animation: cy-roll 7s linear infinite; }
   /* The Blackwall's residue (app.js draws it; see residueTick there): over the page, under the raster.
      A click goes through it, and so does the eye: the whole of it is a little see-through, and over
-     anything to be read or pressed app.js draws it much fainter still. It is light, not ink: it glows. */
-  #residue { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 58; pointer-events: none;
-    opacity: .85; filter: drop-shadow(0 0 3px rgba(255,48,58,.55)); }
+     anything to be read or pressed app.js draws it much fainter still. It is light, not ink: it glows.
+     Each growth is a small canvas of its own, and it is those that glow: a glow on the whole layer is worked
+     out over the whole window, eleven times a second, for a few lit patches. */
+  #residue { display: block; position: fixed; inset: 0; overflow: hidden; z-index: 58; pointer-events: none; }
+  #residue canvas { position: absolute; opacity: .85; filter: drop-shadow(0 0 3px rgba(255,48,58,.55)); }
 
   /* ---- header ---- */
   header { border-bottom: 2px solid var(--line2); }
@@ -121,12 +126,26 @@
 
   /* vitals, as MU/TH/UR keeps them: a trace per unit, which flatlines in the alarm colour when the server is down */
   .vitals { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center;
-    border: 1px solid var(--line); background: var(--bg); padding: 2px 6px; }
+    border: 1px solid var(--line); background: var(--bg); padding: 2px 6px; position: relative; overflow: hidden; }
   .vitals svg { width: 100%; height: 22px; display: block; overflow: hidden; }
   .vitals path { fill: none; stroke: var(--accent); stroke-width: 1.3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   .v-base { opacity: .26; }
-  .v-sweep { stroke-dasharray: 46 254; animation: cy-trace 3s linear infinite; filter: drop-shadow(0 0 2px var(--accent)); }
-  .v-k, .v-s { font: 10px var(--label); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap; }
+  /* The lit stretch that runs along the trace. The other themes move a dash along the line (stroke-dashoffset),
+     and the browser paints the page again for every frame of that: seven traces took half a processor core,
+     and take about a fifth this way.
+     Here the whole trace is drawn lit, once, and a shade lies over it: the box's own colour, as thick as the unlit
+     trace is thin, so that what shows through is the unlit trace exactly, with one gap a dash long. The shade is
+     two traces wide and slides one trace's width per sweep, so a gap leaving at the right is entering at the left.
+     It is placed on the trace's cell of the grid and cut off by the box; the two labels stand above it. Over the
+     box's own ground it cannot be seen, being the same colour. app.js gives the sweep's time as --sweep. */
+  .v-sweep { filter: drop-shadow(0 0 2px var(--accent)); }
+  .vitals::after { content: ""; position: absolute; grid-column: 2 / 3; grid-row: 1 / 2; left: 0; top: 0; bottom: 0; width: 200%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 0 15.33%, color-mix(in srgb, var(--bg) 74%, transparent) 15.33% 100%) 0 0 / 50% 100% repeat-x;
+    animation: cy-sweep var(--sweep, 3s) linear infinite; }
+  .vitals[data-mode="flat"]::after { display: none; }
+  .v-k, .v-s { font: 10px var(--label); letter-spacing: 1.5px; text-transform: uppercase; color: var(--fg3); white-space: nowrap;
+    position: relative; z-index: 1; }
   .v-s { min-width: 62px; text-align: right; }
   .vitals[data-mode="alive"] .v-s { color: var(--fg); }
   .vitals[data-mode="active"] .v-s { color: var(--busy); }
@@ -189,7 +208,7 @@
   :root[data-theme="cynosure"] { --mark-x: 50%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme="cynosure"] .v-sweep,
+  :root[data-theme="cynosure"] .vitals::after,
   :root[data-theme="cynosure"] .r-main::after { animation: none; }
   :root[data-theme="cynosure"] body::before { animation: none; display: none; }
   :root[data-theme="cynosure"] #residue { display: none; }

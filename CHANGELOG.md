@@ -265,6 +265,34 @@
   (`systemd-user` with its unit, `respawn` on Windows, or `none`), and the container that serves the page.
   Setup and detect write it from the running agent, asking first, and detect keeps fields it cannot see.
   The check reports where the block no longer matches how the agent runs, and never replaces it.
+- **Cynosure costs about three fifths of the card and of the processor it did.** On the machine it was drawn on (a
+  3840 by 2160 screen at 1.5, Firefox 160 full screen, a Quadro P5000) the theme held 27 to 30% of the card and 78
+  to 84% of a processor core, where the plain page holds none of the card and 4% of a core. No one thing was most
+  of it. Alone, the residue took 10% of the card, the vitals sweeps 7% and the rolling bar 6%, against 3% for the
+  themed page standing still, and together they took more than their sum; the seven sweeps alone took half a core.
+  Two changes:
+  - The residue is drawn on a canvas per growth, no larger than the growth (`patch` in `app.js`; `#residue` is now
+    a `div` that holds them, and the glow is on each canvas). One canvas over the window was redrawn, sent to the
+    card and glowed whole on every tick, however little of it was lit. With five growths standing, their canvases
+    were 14.5% of the window's pixels.
+  - The vitals sweep moves by transform alone, as the bar always has. The whole trace is drawn lit, once, and a
+    shade of the box's own colour slides over it with a gap a dash long (`.vitals::after` in
+    `theme-cynosure.css`; `app.js` gives each trace its sweep time as `--sweep`). A dash moved along the line
+    with `stroke-dashoffset`, as the other themes do it, has the page painted again for every frame. Alone, the
+    seven sweeps now take about a fifth of a core.
+
+  Now 16 to 22% of the card and 44 to 49% of a core (three readings). Most of what is left is the price of a
+  picture sixty times a second, whatever is in it: a 4-pixel square animated smoothly took 12% of a core by itself.
+  Moving the bar and the sweeps eleven times a second, in the residue's own step, brought the theme to 6% of the
+  card and 25% of a core, and was taken out again because they stuttered; thirty steps a second with `steps()`
+  saved nothing measurable. One thing looks different: the lit stretch of a trace is a fixed width and crosses at
+  an even pace, where the dash ran along the line itself and so slowed to climb each beat. The residue's shapes,
+  places, strengths and timing are unchanged, but for an arc that wanders more than 80 px to the side of where arcs
+  start, which is cut there (one tick in twenty thousand, simulated). Measured by switching each effect off in turn
+  on a read-only mirror of the dashboard, ten seconds a phase, sampling `nvidia-smi pmon` and the browser's
+  processor time; a reading is good to a few points, not to one. The new page was also checked in a Chromium. Of
+  the seven other themes that keep vitals, Blade Runner has since moved to a sliding window of its own (`.v-win`,
+  below); the other six, MU/TH/UR 6000 among them, still draw their sweeps the old way.
 - **Stop ComfyUI** says what it found when the process on ComfyUI's port will not show its command line. Windows
   hides an elevated process's command line from an unelevated one, so a ComfyUI started from an elevated prompt
   was refused as *is not ComfyUI (no command line readable)*. When the port answers `/system_stats` with the
@@ -370,10 +398,10 @@
 - Measured without a window, as the page's own work in a headless Chromium (script, style, layout and other
   tasks, per second, over ten seconds, the machine otherwise idle): the plain theme 5.7 ms; Blade Runner 6.3,
   Hexen 5.1, WOPR 5.7, The Grid 9.5, LCARS 4.9, Section 9 5.6, Codec 5.2, Precrime 5.2; every animation in
-  them changes only opacity, transform, translate or rotate. Cynosure is as it was (its residue is drawn by
-  script and its trace is a moving dash). GoldenEye, HAL 9000, MAGI, The Matrix, MU/TH/UR and Night City are as
-  they were too: their trace is a dash the browser lays along the line in screen pixels, and nothing simpler
-  moves the same way. Looked at in Chromium and Firefox 157 at 1080p, and in Chromium at
+  them changes only opacity, transform, translate or rotate. Cynosure is left as its own entry above has it
+  (its residue is drawn by script, so it is not measured here). GoldenEye, HAL 9000, MAGI, The Matrix, MU/TH/UR
+  and Night City are as they were too: their trace is a dash the browser lays along the line in screen pixels,
+  and nothing simpler moves the same way. Looked at in Chromium and Firefox 157 at 1080p, and in Chromium at
   3072 by 1600 at 125%. Not run: a unit actually working in any of the six; a phone; the cost with a real window
   on screen (only Blade Runner and Hexen were measured that way).
 

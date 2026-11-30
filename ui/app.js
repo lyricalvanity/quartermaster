@@ -1286,10 +1286,24 @@
   // mostly the right and the bottom.
   //
   // It is drawn OVER the page, cleared and redrawn every tick, so it must never wash out what is read or pressed.
-  // A click passes through the canvas (the theme makes it deaf to the pointer). For the eye, every piece knows what
+  // A click passes through it (the theme makes #residue deaf to the pointer). For the eye, every piece knows what
   // it lies over: on open ground it is drawn at full strength, and over anything else it is veiled, down to a faint
   // trace. One transparency for the whole layer cannot do both jobs: thin enough to leave the text under a dense
   // stand legible, it is as thin on open ground, where there is nothing to protect.
+  //
+  // What it costs is the other thing it must not do, on a machine whose card is for models. Two rules keep it down
+  // (measured on a 3840 x 2160 screen at 1.5, in Firefox: the theme took 27 to 31% of the card and 78 to 84% of a
+  // processor core before them, and takes 16 to 22% and 44 to 49% after):
+  //   - Each growth has a canvas of its own, no larger than the growth (patch). One canvas over the whole window is
+  //     redrawn whole, sent to the card whole and glowed whole on every tick, however little of it is lit.
+  //   - Whatever else moves in the theme (the rolling bar, the vitals sweeps) moves by transform alone, which the
+  //     browser does by sliding a thing over the page it has already painted. Anything else that is animated has the
+  //     page painted again for every frame: seven sweeps drawn as a dash moving along a line took half a core, and
+  //     as a shade sliding over a lit line (theme-cynosure.css) take about a fifth.
+  // Most of what is left is the price of a new picture sixty times a second, whatever is in it: a 4-pixel square
+  // moving smoothly costs 12% of a core. Moving the bar and the sweeps in the residue's own tick instead, eleven
+  // times a second, brought the theme to 6% of the card and 25% of a core. It was tried and taken out: they stutter.
+  // (Telling the browser to move them in thirty steps a second, with steps(), saved nothing that could be measured.)
   const BW_LINE = "255,48,58", BW_FACE = "255,112,128", BW_CORE = "255,226,220";     // the residue's red; a lit face; the heart of an arc
   // Open ground is the page and its big empty parts. Whatever else lies under a piece is something to read or press.
   const BW_GROUND = "html, body, header, main, #cards, #bands, #side, .group, .grid, .clients, .presets, .band-head, #warnings, .modal";
@@ -1299,8 +1313,24 @@
   const between = (low, high) => low + Math.random() * (high - low);
   const ink = (rgb, alpha) => `rgba(${rgb},${Math.max(0, Math.min(1, alpha)).toFixed(2)})`;
   function overSomething(x, y) {
-    const under = document.elementFromPoint(x, y);    // the canvas is deaf to the pointer, so this sees through it
+    const under = document.elementFromPoint(x, y);    // #residue is deaf to the pointer, so this sees through it
     return !!under && !under.matches(BW_GROUND);      // nothing there: off the window
+  }
+  // A canvas for one piece of residue, over the part of the window between the four sides given (or none, if that
+  // is off the window). It lies on whole device pixels, so a hairline is as sharp as on a canvas the size of the
+  // window, and its pen draws in the window's own coordinates, so a piece is drawn the same wherever its patch lies.
+  function patch(left, top, right, bottom) {
+    const ratio = devicePixelRatio || 1;
+    const x0 = Math.floor(Math.max(0, left) * ratio), y0 = Math.floor(Math.max(0, top) * ratio);
+    const x1 = Math.ceil(Math.min(innerWidth, right) * ratio), y1 = Math.ceil(Math.min(innerHeight, bottom) * ratio);
+    if (x1 <= x0 || y1 <= y0) return null;
+    const c = document.createElement("canvas");
+    c.width = x1 - x0; c.height = y1 - y0;
+    c.style.cssText = `left:${x0 / ratio}px;top:${y0 / ratio}px;width:${c.width / ratio}px;height:${c.height / ratio}px`;
+    $("#residue").appendChild(c);
+    const pen = c.getContext("2d");
+    pen.setTransform(ratio, 0, 0, ratio, -x0, -y0);
+    return { c, pen, wipe: () => pen.clearRect(x0 / ratio, y0 / ratio, c.width / ratio, c.height / ratio) };
   }
   // A piece is veiled if any point it is judged by lies over something: both ends and the middle of an upright piece
   // (a tall one can stand on open ground and reach across a button), and every corner of a piece of wiring.
@@ -1387,7 +1417,21 @@
         w: 1 + pick(3), due: grow - pick(4) });
     }
     for (const part of parts) part.veiled = veiled(part);
-    return { foot, span, rise, back, parts, grow, age: 0, arc: null,
+    // Its patch: everything it is made of, and as far beyond as an arc may crawl. An arc starts within the middle
+    // of the stand and up to 0.4 of the way along it, moves on for ten ticks at most, and its thread is eight joints
+    // at most (see drawArc): 270 further along the stand at the very most, which is all allowed for, and sideways
+    // 166 at the very most but past 80 in one tick of twenty thousand (1.6 million simulated), so 80 is allowed for
+    // and the rest is cut.
+    let left = foot.x - 0.3 * span - 80, right = foot.x + 0.3 * span + 80;
+    let top = Math.min(foot.y, at(0.4 * rise + 272), foot.rooted ? foot.y : at(-0.4 * back - 272));
+    let bottom = Math.max(foot.y, at(0.4 * rise + 272), foot.rooted ? foot.y : at(-0.4 * back - 272));
+    for (const part of parts) {
+      const corners = part.kind === "wire" ? part.path : [[part.x, part.y], [part.x + (part.w || 1), part.y + (part.h || part.w)]];
+      for (const [x, y] of corners) {
+        left = Math.min(left, x - 2); right = Math.max(right, x + 2); top = Math.min(top, y - 2); bottom = Math.max(bottom, y + 2);
+      }
+    }
+    return { foot, span, rise, back, parts, grow, age: 0, arc: null, patch: patch(left, top, right, bottom),
       hold: lingering ? 90 + pick(90) : 10 + pick(30),        // ticks it stands once risen
       gain: lingering ? 0.45 : 1,                             // how brightly it is drawn
       arcs: lingering ? 0.015 : 0.09 };                       // the chance, each tick, that an arc starts
@@ -1442,14 +1486,7 @@
   }
   function residueTick() {
     if (document.hidden) return;
-    const c = $("#residue"), width = innerWidth, height = innerHeight, ratio = devicePixelRatio || 1;
-    if (c.width !== Math.round(width * ratio) || c.height !== Math.round(height * ratio)) {
-      c.width = Math.round(width * ratio); c.height = Math.round(height * ratio);
-    }
-    const pen = c.getContext("2d");
-    pen.setTransform(ratio, 0, 0, ratio, 0, 0);          // draw in CSS pixels, at the screen's own sharpness
-    pen.clearRect(0, 0, width, height);
-    pen.lineWidth = 1;
+    const width = innerWidth, height = innerHeight;
     const lingering = residue.growths.filter((g) => g.gain < 1).length;
     if (lingering < 3 && Math.random() < 0.05) residue.growths.push(seedGrowth(width, height, true));
     if (residue.growths.length - lingering < 3 && Math.random() < 0.03) residue.growths.push(seedGrowth(width, height, false));
@@ -1465,10 +1502,16 @@
           y: growth.foot.y + toward * between(0, 0.4) * (first ? growth.rise : growth.back),
           toward, joints: 4 + pick(5), life: 5 + pick(7) };
       }
-      drawGrowth(pen, growth);
-      if (growth.arc) drawArc(pen, growth);
+      if (!growth.patch) continue;                       // wholly off the window
+      growth.patch.wipe();
+      drawGrowth(growth.patch.pen, growth);
+      if (growth.arc) drawArc(growth.patch.pen, growth);
     }
-    residue.growths = residue.growths.filter((g) => g.age <= g.grow + g.hold || g.parts.length);
+    residue.growths = residue.growths.filter((g) => {
+      const there = g.age <= g.grow + g.hold || g.parts.length;
+      if (!there && g.patch) g.patch.c.remove();
+      return there;
+    });
     // a sheaf of hairlines falling through one place for a few ticks, with no stand under it
     if (Math.random() < 0.02) {
       const foot = footNearEdge(width, height, false);
@@ -1476,9 +1519,15 @@
         const x = Math.round(foot.x + between(-40, 40)), y = Math.round(foot.y + between(-160, 40)), length = between(40, 220);
         return { x, y, length, veiled: overSomething(x, y + length / 2) };
       });
-      residue.sheaves.push({ hairs, life: 2 + pick(4) });
+      const sheaf = patch(Math.min(...hairs.map((h) => h.x)) - 2, Math.min(...hairs.map((h) => h.y)) - 2,
+        Math.max(...hairs.map((h) => h.x)) + 3, Math.max(...hairs.map((h) => h.y + h.length)) + 2);
+      if (sheaf) residue.sheaves.push({ hairs, life: 2 + pick(4), patch: sheaf });
     }
+    // one drawn for the last time a tick ago goes now, canvas and all: gone as it was drawn, its last would never be seen
+    residue.sheaves = residue.sheaves.filter((s) => s.life > 0 || (s.patch.c.remove(), false));
     for (const sheaf of residue.sheaves) {
+      const pen = sheaf.patch.pen;
+      sheaf.patch.wipe();
       for (const hair of sheaf.hairs) {
         if (Math.random() < 0.25) continue;
         pen.fillStyle = ink(BW_LINE, between(0.2, 0.55) * (hair.veiled ? BW_VEILED : 1));
@@ -1486,14 +1535,13 @@
       }
       sheaf.life -= 1;
     }
-    residue.sheaves = residue.sheaves.filter((s) => s.life > 0);
   }
   function residueSync() {
     const on = window.QM_THEME.get() === "cynosure" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (on && !residue.timer) residue.timer = setInterval(residueTick, 90);
     else if (!on && residue.timer) {
       clearInterval(residue.timer); residue.timer = null; residue.growths = []; residue.sheaves = [];
-      const c = $("#residue"); c.width = c.width;        // wiped
+      $("#residue").replaceChildren();                   // wiped
     }
   }
   // A two-second boot screen, once per tab (or when the theme is picked). Any key or click skips it.
