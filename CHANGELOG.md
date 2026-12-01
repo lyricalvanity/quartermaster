@@ -49,7 +49,9 @@
   concave screen behind the honeycomb. The band is one tile (`tools/make_concord_phosphor.py` draws it from a
   capture of the menu, not copied) laid on 24 flat panels round an upright axis in front of the screen and held in
   perspective, so it is flattest in the middle and stands taller towards the sides; each panel slides its share by
-  transform alone (the page's own work, headless Chromium, about 8 ms a second). Every hexagon of the honeycomb
+  transform alone (the page's own work, headless Chromium, about 8 ms a second), thirty steps a second rather than
+  every frame: in Zen, maximised on a 1080p screen, that took the browser from about 4.4% of the machine to 2.8%
+  and the card from 17% busy to 14% (2.1% and 13% with no wall). Every hexagon of the honeycomb
   is now solid, on a dark-teal backing, so none lets the lines through; the 44-pixel grid is gone; the lamps,
   scan lines, halo and vignette are as they were.
 

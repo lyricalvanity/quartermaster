@@ -6,7 +6,8 @@ Age, drawn for this page from a capture of the menu (not copied from it). Three 
                                 streaks and darker columns; the page shows it as concord-phosphor.webp (art below)
   ui/img/concord-backing.svg    every hexagon of the honeycomb, solid dark teal, so no cell lets the lines through
   theme-raven.css               between the "concord phosphor" markers: the tile laid on the inside of a curved wall,
-                                24 flat panels held in perspective, each sliding its share of the tile to the right
+                                24 flat panels held in perspective, each sliding its share of the tile to the right,
+                                thirty steps a second (see wall())
 
     python tools/make_concord_phosphor.py
 then render the tile:  the .svg at 3600x1440 to concord-phosphor.webp (any browser screenshot; see the theme's
@@ -90,10 +91,17 @@ def backing():
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">\n{body}\n</svg>\n', len(cells)
 
 
-def wall(n=24, persp=0.60, edge=1.6, reach=0.56, band=58, middle=52, seconds=40):
+def wall(n=24, persp=0.60, edge=1.6, reach=0.56, band=58, middle=52, seconds=40, fps=30):
     """The curved wall: n panels around an upright axis in front of the screen, so the edges come nearer and stand
     taller (edge times the middle's height at the screen's sides) and the middle lies flattest. All in vw (across)
-    and vh (down), so it fits any window of about this shape."""
+    and vh (down), so it fits any window of about this shape.
+
+    The slide moves `fps` times a second, not on every frame. Each move makes the browser compose the whole band
+    again, honeycomb and scan lines over it, however the motion is built: in Zen (Firefox's engine), a maximised
+    window on a 1080p screen, every frame cost the browser about 4.4% of the machine and kept the card 17% busy;
+    thirty steps a second, 2.8% and 14%; no wall at all, 2.1% and 13% (2026-11-30). A wall of still slices each
+    turned round the axis by its own animation, with nothing moving inside a clip, cost the same as this one. The
+    drift is slow (a tile in `seconds`: about 1.3 px a step at 1080p), and thirty steps read as smooth by eye."""
     z_edge = persp * (1 - 1 / edge)                # how near the wall's ends come, for the perspective to make them `edge` tall
     half = reach / edge                            # where the end is across, before perspective
     theta = 2 * math.atan2(z_edge, half)           # half the angle the wall turns through
@@ -105,7 +113,7 @@ def wall(n=24, persp=0.60, edge=1.6, reach=0.56, band=58, middle=52, seconds=40)
            f'  :root[data-theme="concord"] #scene i:nth-child(-n+{n}) {{ display: block; position: absolute; left: calc(50% - {chord * 50:.4f}vw); top: calc({middle}% - {band / 2}vh);'
            f' width: calc({chord * 100:.4f}vw + 1px); height: {band}vh; overflow: hidden; backface-visibility: hidden; }}',
            f'  :root[data-theme="concord"] #scene i:nth-child(-n+{n})::before {{ content: ""; position: absolute; top: 0; left: -{tile_w:.3f}vh; width: calc(100% + {tile_w:.3f}vh); height: 100%;'
-           f' background: url("img/concord-phosphor.webp") 0 0 / auto 100% repeat-x; animation: nc-drift {seconds}s linear infinite; }}']
+           f' background: url("img/concord-phosphor.webp") 0 0 / auto 100% repeat-x; animation: nc-drift {seconds}s steps({round(seconds * fps)}) infinite; }}']
     for k in range(n):
         a = -theta + (k + 0.5) * step              # this panel's angle round the axis; negative to the left
         css.append(f'  :root[data-theme="concord"] #scene i:nth-child({k + 1}) {{ transform: translateZ({r * 100:.4f}vw) rotateY({-math.degrees(a):.4f}deg) translateZ({-r * 100:.4f}vw); }}'
