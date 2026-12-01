@@ -274,7 +274,7 @@ def running_servers() -> list[dict]:
             kind = "polystrata"                    # the same serve/server.py --engine strata shape as Strata: the folder's name decides
         elif "serve.server" in low and "--engine-bin" in low and "basalt" in low:
             kind = "basalt"                        # python -m serve.server --engine-bin <root>/bin/basalt: the listener `basalt serve` starts
-        elif "serve\\server.py" in low and "--engine" in low and "strata" in low or "strata.exe" in low or "strata-dsv41" in low:
+        elif ("serve\\server.py" in low or "serve/server.py" in low) and "--engine" in low and "strata" in low or "strata.exe" in low or "strata-dsv41" in low:
             kind = "strata"
         elif "maya.py" in low or "maya.exe" in low:
             kind = "maya"
@@ -324,35 +324,47 @@ def quant_of(stem: str) -> str:
 
 # ---- detectors ---------------------------------------------------------------------------
 
+def strata_home(root: Path) -> Path:
+    """Where a Strata checkout keeps its Terminal: since 0.2.16 terminal/ holds strata.py, serve/, the .venv, the
+    strata-<model>.json run configs and the run-<model> launchers; before that, the root itself."""
+    return root / "terminal" if (root / "terminal" / "strata.py").exists() else root
+
+
 def detect_strata(seen: dict) -> dict:
     out = {"engines": [], "units": [], "notes": []}
     roots = [HOMEDIR / "Strata", LOCAL / "Strata", LOCAL / "Programs" / "Strata"]
     exe = which("strata")
     if exe:
         roots.insert(0, Path(exe).resolve().parent)
-    root = next((r for r in roots if (r / "strata.py").exists() or (r / "engine" / "strata.exe").exists()), None)
+    root = next((r for r in roots if (r / "strata.py").exists() or (r / "terminal" / "strata.py").exists()
+                 or (r / "engine" / "strata.exe").exists()), None)
     if not root:
         return out
-    py = py_in(root) or Path(sys.executable)
+    home = strata_home(root)
+    py = py_in(home) or py_in(root) or Path(sys.executable)
     e = {"id": "strata", "kind": "strata", "name": "Strata", "root": str(root)}
-    if (root / "strata.py").exists():
-        e["version_cmd"] = [str(py), str(root / "strata.py"), "--version"]
+    if (home / "strata.py").exists():
+        e["version_cmd"] = [str(py), str(home / "strata.py"), "--version"]
     out["engines"].append(e)
-    bats = {b: b.read_text(encoding="utf-8", errors="replace") for b in root.glob("run-*.bat")} if WIN else {}
-    for cfg in sorted(root.glob("strata-*.json")):
+    launchers = {b: b.read_text(encoding="utf-8", errors="replace") for b in home.glob("run-*.bat" if WIN else "run-*.sh")}
+    for cfg in sorted(home.glob("strata-*.json")):
+        if cfg.name.endswith(".shared-settings.json"):
+            continue
         d = load_json(cfg)
         if not isinstance(d, dict) or not d.get("port"):
             continue
         uid = cfg.stem[len("strata-"):]
-        bat = next((b for b, t in bats.items() if cfg.name in t), None)
-        argv = [str(bat)] if bat else [str(py), str(root / "serve" / "server.py"), "--engine", "strata", "--config", str(cfg), "--port", str(d["port"])]
+        bat = next((b for b, t in launchers.items() if cfg.name in t), None)
+        argv = [str(bat)] if bat else [str(py), str(home / "serve" / "server.py"), "--engine", "strata", "--config", str(cfg), "--port", str(d["port"])]
         idle = d.get("idle_unload_s")
+        args = [str(a) for a in d.get("args") or []]
+        ctx = int(args[args.index("--max-context") + 1]) if "--max-context" in args[:-1] and args[args.index("--max-context") + 1].isdigit() else None
         out["units"].append({
             "id": uid, "engine": "strata", "kind": "strata", "name": d.get("model_name") or uid, "model": d.get("model_name") or "",
-            "model_id": d.get("model_name"), "context": None, "vision": bool(d.get("vision")), "quant": "", "port": int(d["port"]),
+            "model_id": d.get("model_name"), "context": ctx, "vision": bool(d.get("vision")), "quant": "", "port": int(d["port"]),
             "footprint": {"vram_gib": None, "ram_gib": None},
-            "start": {"argv": argv, "cwd": str(d.get("cwd") or root), "loads_at_start": True},
-            "log": d.get("log") or str(root / f"{cfg.stem}.log"), "config": str(cfg),
+            "start": {"argv": argv, "cwd": str(d.get("cwd") or home), "loads_at_start": True},
+            "log": d.get("log") or str(home / f"{cfg.stem}.log"), "config": str(cfg),
             "timeouts": {"start_s": 360, "load_s": 360, "unload_s": 90},
             "notes": f"idle_unload_s {idle}" + ("; loads on the first inference request from anyone" if idle == 0 else ""),
             "parkable": idle == 0, "source": ""})
@@ -370,7 +382,7 @@ def detect_strata(seen: dict) -> dict:
                 "id": preset, "engine": "strata", "kind": "strata-launch", "name": d.get("model_name") or preset,
                 "model": d.get("model_name") or "", "model_id": d.get("model_name"), "context": None, "vision": True, "quant": "",
                 "port": int(d["port"]), "footprint": {"vram_gib": None, "ram_gib": None}, "preset": preset,
-                "python": str(py), "strata_py": str(root / "strata.py"), "cwd": str(d.get("cwd") or root),
+                "python": str(py), "strata_py": str(home / "strata.py"), "cwd": str(d.get("cwd") or home),
                 "log": d.get("log") or str(launch / f"{preset}.engine.log"),
                 "timeouts": {"start_s": 420, "load_s": 420, "unload_s": 200},
                 "notes": "launch namespace: start = strata launch --preset --no-tui --yes; stop = strata launch --stop --preset. No lazy load: the server IS the load.",

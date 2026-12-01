@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **A Strata run config's context is read where Strata keeps it.** The context code took every config of a unit
+  the strata driver moves for Basalt's (`"engine": {"max-context": N}`), so a Strata or PolyStrata
+  `strata-<model>.json`, which keeps `--max-context` in its `"args"`, showed 8192 (Basalt's default) and the
+  context menu would have written a size Strata never reads, then put the old file back when the restart did not
+  take it. The file now says which it is (`config_form`: an `"args"` list, or Basalt's shape), and a Strata unit
+  with `context_extend: "yarn"` gets `--rope-scaling yarn --rope-scale k` in its args past `context_native`.
+  The changed `--max-context` differs from the config's `"args_written"`, which Strata keeps as the person's own
+  choice across a later setup run.
+
+- **The Strata record and detector know the 0.2.16 layout**, where `terminal/` holds `strata.py`, `serve/`, the
+  `.venv`, the run configs and the launchers: `qm setup` finds a checkout of either layout, reads `run-*.sh`
+  launchers on Linux and a unit's context from its run config, and recognises a running `serve/server.py` by its
+  Linux path too. The record's update recipe was `git-pull-pip-e`, whose `pip install -e .` has nothing to install
+  at a 0.2.16 root: it is now `github-release` against `Niko1221/Strata`, a check only, with Strata's own
+  `./setup.sh --update` (or `UPDATE.bat`) named for applying. The record is marked tested on Linux, driven there
+  through a systemd user unit (`start.systemd_user`) serving Inkling-2-Mini on a Pascal card, and its licence is
+  MIT. An engine whose inventory entry replaces its kind's recipe no longer shows the record's note for the old one.
+
 - **Each loaded card shows the context in use**: a thin bar under the live note, against the limit the server
   advertises, filled to the request it is working on (prompt + tokens written so far) or, between requests, the
   last one it finished, with the figure beside it. A tick holds the largest of the last fifteen minutes, since a

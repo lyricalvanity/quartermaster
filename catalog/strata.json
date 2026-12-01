@@ -1,39 +1,44 @@
 {
   "id": "strata",
   "name": "Strata",
-  "what": "A Python-fronted inference server with its own engine binary, built for long context on consumer cards: a model loads on request or at start, unloads through its API, and keeps a configuration file per served model.",
-  "licence": "see upstream",
+  "what": "A Python-fronted inference server with engine binaries of its own, built for long context on consumer cards: one engine per model family (strata-engine for Qwen3.8-Flash-Next, strata-inkling for Inkling-2-Mini, and others), downloaded by setup for the card it finds. A model loads on request or at start, unloads through its API, and keeps a run configuration file per served model. Pascal and Volta cards get an experimental second engine built with CUDA 12, since CUDA 13 cannot compile for them.",
+  "licence": "MIT (models under their own)",
   "home": "https://github.com/Niko1221/Strata",
   "tier": "A",
   "role": "engine",
   "platforms": ["windows", "linux"],
   "driver": "strata",
-  "tested": {"windows": "2026-11-04"},
+  "tested": {"windows": "2026-11-04", "linux": "2026-12-01"},
   "detect": {
     "executables": ["strata"],
     "roots": ["~/Strata", "~/AppData/Local/Strata", "~/AppData/Local/Programs/Strata"],
-    "configs": "strata-*.json",
-    "launchers": "run-*.bat",
+    "marker": "terminal/strata.py (0.2.16 and later) or strata.py (earlier)",
+    "configs": "strata-*.json in terminal/ (0.2.16 and later) or beside strata.py (earlier)",
+    "launchers": "run-*.bat (Windows) or run-*.sh (Linux) beside the configs",
     "launch_presets": "~/AppData/Local/Strata/launch/*.json",
     "ports": [8080],
     "health": "/health",
-    "version": {"cmd": ["<python>", "<root>/strata.py", "--version"]}
+    "version": {"cmd": ["<python>", "<root>/terminal/strata.py", "--version"], "note": "the venv is terminal/.venv; before 0.2.16, <root>/strata.py and <root>/.venv. It prints \"strata 0.2.23 (build 0.1.70; ...)\": the first token is the app's version, the build the Qwen engine's"}
   },
   "drive": {
     "endpoints": {"health": "GET /health (loaded)", "load": "POST /v1/load", "unload": "POST /v1/unload?wait=N", "metrics": "GET /metrics"},
-    "can": ["start a unit from its launcher", "load and unload through the API", "stop the process", "park a unit that would load on any request", "run a launch-namespace preset as a unit of its own (strata launch --preset)"],
-    "cannot": ["change a unit's context without editing its configuration file"]
+    "can": ["start a unit from its launcher, or through the systemd user unit that keeps it (start.systemd_user)", "load and unload through the API", "stop the process", "park a unit that would load on any request", "run a launch-namespace preset as a unit of its own (strata launch --preset)", "set a unit's context: its run config's --max-context, then a restart"],
+    "cannot": ["change a running unit's context without restarting it: the engine reads it only at start"],
+    "note": "The run config (strata-<model>.json) keeps the engine's options in \"args\", --max-context among them; an option that differs from \"args_written\" is kept as the person's own across a later setup run. Driven on Linux 2026-12-01 with Strata 0.2.23 and its strata-inkling 0.1.71 engine (the CUDA 12 build) serving Inkling-2-Mini SQ-10 whole on a 16 GB Pascal card (sm_61), kept by a systemd user unit: detection of the run config's context, load through /v1/load, unload through /v1/unload (2 s), make resident (6 s), busy and tok/s from /metrics. Drafting there is the run config's \"drafting\" key: auto stays off until Strata's own speed test has run (strata launch), and \"dflash2\" forces DFlash 2 on (2.4 to 2.8 times the plain decode on that card)."
   },
-  "launch": {"argv": ["<python>", "<root>/serve/server.py", "--engine", "strata", "--config", "<strata-name.json>", "--port", "<port>"]},
+  "launch": {"argv": ["<python>", "<root>/terminal/serve/server.py", "--engine", "strata", "--config", "<strata-name.json>", "--port", "<port>"], "note": "<root>/serve/server.py before 0.2.16; setup writes run-<model>.bat / run-<model>.sh with this line", "never": ["--host 0.0.0.0 without --api-key: the page has no login"]},
   "update": {
-    "recipe": "git-pull-pip-e",
-    "note": "Updates the Python side of a checkout (git pull --ff-only, pip install -e .). The engine binary under engine/ is a separate build or download: when the check says the engine changed, rebuild or refetch it by hand. A custom build should override this with git-check."
+    "recipe": "github-release",
+    "github": "Niko1221/Strata",
+    "note": "Compares the installed version with the newest release (tagged vX.Y.Z). Apply it by hand: ./setup.sh --update (Linux, Mac) or UPDATE.bat (Windows) updates the checkout, the Terminal's packages and the installed engines, and refreshes the run configs; stop the server first. On a Pascal or Volta card, read the release notes before updating: the CUDA 12 engine is experimental and its maintainers test it on a Tesla P100 only."
   },
   "install": {
-    "all": ["git clone https://github.com/Niko1221/Strata", "python -m venv .venv && .venv/Scripts/pip install -e . (Scripts/ is bin/ on Linux)", "Follow upstream for the engine binary that matches your card.", "Write a strata-<name>.json per model (upstream's examples), and a run-<name>.bat that calls serve/server.py with it."]
+    "linux": ["git clone https://github.com/Niko1221/Strata && cd Strata", "./setup.sh --family <family> --model <size> --no-start (./setup.sh --help lists them; --check only looks at the PC). It makes terminal/.venv, downloads the engine for the card (--cuda 12 for Pascal and Volta, chosen by itself on them), the model to --data-dir, and writes terminal/strata-<model>.json and terminal/run-<model>.sh."],
+    "windows": ["Clone or download the repository and run START-HERE.bat: the same steps, with run-<model>.bat."],
+    "then": ["run-<model>.sh (or .bat) starts the server on its port; GET /health says when the model is loaded.", "To keep it running on Linux, a systemd user unit whose ExecStart is the launcher, with LimitRTTIME=infinity: a desktop session's real-time limit can otherwise end the engine with signal 9 (Strata warns of it at start). Name the unit in the inventory as start.systemd_user."]
   },
   "fits": {
-    "good": ["one large model resident at very long context", "models the engine has a route for, at quants the card can hold"],
+    "good": ["one large model resident at very long context", "models the engine has a route for, at quants the card can hold", "Inkling-2-Mini whole on a 12 to 16 GB card, drafting with DFlash 2"],
     "not": ["many small models coming and going: Ollama does that", "a model the engine has no route for: llama.cpp will"]
   }
 }

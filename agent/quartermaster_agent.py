@@ -369,7 +369,11 @@ def updatable(uid: str) -> tuple[dict, str] | tuple[None, None]:
 def recipe_for(entry: dict) -> dict:
     kind = entry.get("kind") or entry.get("id")
     base = (CATALOG.get(kind) or {}).get("update") or {}
-    return {**base, **(entry.get("update") or {})}
+    own = entry.get("update") or {}
+    merged = {**base, **own}
+    if own.get("recipe") and own["recipe"] != base.get("recipe") and "note" not in own:
+        merged.pop("note", None)                 # the record's note describes the record's recipe, not the one that replaced it
+    return merged
 
 
 def update_ctx(entry: dict, role: str) -> dict:
@@ -2065,7 +2069,8 @@ def op_unpark(p: Plan):
 
 # ---- context: what a unit's own config file says, and changing it -----------------------------
 # The size a server advertises (/health max_context, /v1/models n_ctx) is the one its config gives at start, so
-# the config file is the truth: a Basalt/Strata config's engine.max-context, a Maya run config's --max-context.
+# the config file is the truth: a Basalt config's engine.max-context, the --max-context in the "args" of a
+# Strata, PolyStrata or Maya run config (config_form tells the two apart by the file).
 # A down server only has its file changed (it applies at the next start); a running one takes it at once (Maya
 # reloads itself through /api/context; Basalt and Strata read it only at start, so they restart, and the old file
 # comes back if the new size does not start). Clients see the new size on their next look at the API.
@@ -2073,13 +2078,21 @@ def op_unpark(p: Plan):
 _CTX_CACHE: dict[str, tuple[float, int | None]] = {}
 
 
-def context_file(s: dict):
-    """(form, path) of the file that holds a unit's context, or None. form: 'engine' = a Basalt/Strata config,
-    'maya' = a Maya run config."""
+def context_file(s: dict) -> Path | None:
+    """The file that holds a unit's context (its inventory `config`), or None."""
     p = s.get("config")
     if not p or s["driver"] not in ("strata", "maya"):
         return None
-    return ("maya" if s["driver"] == "maya" else "engine"), Path(p)
+    return Path(p)
+
+
+def config_form(s: dict, data: dict) -> str:
+    """How a config holds its context, told by the file and not by the driver, since the strata driver moves two
+    shapes: 'args' = a run config whose "args" carry --max-context (Strata's and PolyStrata's strata-<model>.json,
+    Maya's maya-<model>.json); 'engine' = Basalt's config, {"engine": {"max-context": N}} beside its "models"."""
+    if s["driver"] == "maya" or isinstance(data.get("args"), list):
+        return "args"
+    return "engine"
 
 
 def read_context(form: str, data: dict) -> int | None:
@@ -2100,15 +2113,16 @@ def configured_context(s: dict) -> int | None:
     if not cf:
         return None
     try:
-        mtime = cf[1].stat().st_mtime
+        mtime = cf.stat().st_mtime
     except OSError:
         return None
     hit = _CTX_CACHE.get(s["id"])
     if hit and hit[0] == mtime:
         return hit[1]
     try:
-        v = read_context(cf[0], json.loads(cf[1].read_text(encoding="utf-8")))
-    except (OSError, ValueError, TypeError):
+        data = json.loads(cf.read_text(encoding="utf-8"))
+        v = read_context(config_form(s, data), data)
+    except (OSError, ValueError, TypeError, AttributeError):
         v = None
     _CTX_CACHE[s["id"]] = (mtime, v)
     return v
@@ -2116,37 +2130,65 @@ def configured_context(s: dict) -> int | None:
 
 def with_context(form: str, data: dict, n: int, s: dict) -> dict:
     """A copy of a config with its context set to n. A unit with context_extend "yarn" and context_native N
-    (Qwen3.8-Flash-Next: 262144) gets YaRN past N (rope-scale n / N, yarn-orig-ctx N) and loses it at or below
-    N, since YaRN turns every position, short prompts too. Nothing else in the file changes."""
+    (Qwen3.8-Flash-Next: 262144) gets YaRN past N (rope-scale n / N; Basalt's form also yarn-orig-ctx N) and loses
+    it at or below N, since YaRN turns every position, short prompts too. Nothing else in the file changes: in a
+    Strata run config the new --max-context differs from its "args_written", which Strata keeps as the person's
+    own choice across a later setup run."""
     d = json.loads(json.dumps(data))
+    native = int(s.get("context_native") or 0)
+    yarn = s.get("context_extend") == "yarn" and native > 0
+    if yarn and n > native and n % native:
+        raise PlanFailed(f"{n:,} is not a whole multiple of the trained {native:,}")
     if form == "engine":
         e = d.setdefault("engine", {})
         e["max-context"] = n
-        native = int(s.get("context_native") or 0)
-        if s.get("context_extend") == "yarn" and native:
+        if yarn:
             if n > native:
-                if n % native:
-                    raise PlanFailed(f"{n:,} is not a whole multiple of the trained {native:,}")
                 e.update({"rope-scaling": "yarn", "rope-scale": n // native, "yarn-orig-ctx": native})
             elif e.get("rope-scaling") == "yarn":
                 for k in ("rope-scaling", "rope-scale", "yarn-orig-ctx"):
                     e.pop(k, None)
         return d
-    args = [str(a) for a in d.get("args") or []]
-    if "--max-context" in args[:-1]:
-        args[args.index("--max-context") + 1] = str(n)
-    else:
-        args += ["--max-context", str(n)]
+    args = _set_arg([str(a) for a in d.get("args") or []], "--max-context", str(n))
+    if yarn:
+        if n > native:
+            args = _set_arg(_set_arg(args, "--rope-scaling", "yarn"), "--rope-scale", str(n // native))
+        elif _arg(args, "--rope-scaling") == "yarn":
+            args = _drop_arg(_drop_arg(args, "--rope-scaling"), "--rope-scale")
     d["args"] = args
     return d
+
+
+def _arg(args: list[str], flag: str) -> str | None:
+    """The value after flag in an argument list, or None."""
+    return args[args.index(flag) + 1] if flag in args[:-1] else None
+
+
+def _set_arg(args: list[str], flag: str, value: str) -> list[str]:
+    """args with flag's value replaced, or flag and value appended when it is not there."""
+    out = list(args)
+    if flag in out[:-1]:
+        out[out.index(flag) + 1] = value
+    else:
+        out += [flag, value]
+    return out
+
+
+def _drop_arg(args: list[str], flag: str) -> list[str]:
+    """args without flag and its value."""
+    if flag not in args[:-1]:
+        return list(args)
+    i = args.index(flag)
+    return args[:i] + args[i + 2:]
 
 
 def write_context(s: dict, n: int) -> Path:
     """Write n into the unit's config file (atomically), after a byte copy beside it named <file>.qm-<time>; the
     newest five copies are kept. Returns the copy."""
-    form, path = context_file(s)
+    path = context_file(s)
     raw = path.read_bytes()
-    new = with_context(form, json.loads(raw.decode("utf-8")), n, s)
+    data = json.loads(raw.decode("utf-8"))
+    new = with_context(config_form(s, data), data, n, s)
     bak = path.with_name(f"{path.name}.qm-{time.strftime('%Y%m%d-%H%M%S')}")
     bak.write_bytes(raw)
     tmp = path.with_name(path.name + ".qm-tmp")
@@ -2159,7 +2201,7 @@ def write_context(s: dict, n: int) -> Path:
 
 
 def restore_context(s: dict, bak: Path) -> None:
-    path = context_file(s)[1]
+    path = context_file(s)
     path.write_bytes(bak.read_bytes())
     _CTX_CACHE.pop(s["id"], None)
 
@@ -2174,7 +2216,7 @@ def op_set_context(p: Plan):
         raise PlanFailed(f"context {n:,} is not one of {[f'{c:,}' for c in choices]}")
     have = configured_context(s)
     if have is None:
-        raise PlanFailed(f"no context could be read from {context_file(s)[1]}")
+        raise PlanFailed(f"no context could be read from {context_file(s)}")
     info = fresh_info(p.target)
     live = (info.get("health") or {}).get("max_context") if info.get("up") else None
     if have == n and live in (None, n):
